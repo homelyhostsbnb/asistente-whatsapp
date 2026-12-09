@@ -29,7 +29,7 @@ Servidor pequeño (Python) que conecta el WhatsApp Business de Homely Hosts (360
 ## Publicar
 1. Subir esta carpeta a un repositorio privado de GitHub.
 2. En Render: New → Blueprint → elegir el repositorio (lee `render.yaml`). Llenar las variables.
-3. Copiar la URL del servicio y en 360dialog configurar el webhook: `https://<servicio>.onrender.com/webhook/<WEBHOOK_SECRET>`.
+3. Al arrancar, el servidor registra solo su webhook en 360dialog (`https://<servicio>.onrender.com/webhook/<WEBHOOK_SECRET>`). Abrir `https://<servicio>.onrender.com/` y comprobar que diga `"webhook": "registrado"`. Para desactivarlo: `AUTO_WEBHOOK=0`.
 4. Probar escribiendo desde otro celular. Al final, iniciar la sincronización del historial en 360dialog.
 
 ## Pendiente de confirmar

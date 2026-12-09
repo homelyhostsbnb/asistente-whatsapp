@@ -91,6 +91,29 @@ OUTPUT_SCHEMA = {
 
 client = anthropic.Anthropic()
 app = FastAPI()
+WEBHOOK_STATUS = "sin registrar"
+
+
+@app.on_event("startup")
+def register_webhook():
+    """Al arrancar en Render, registra solo la URL del webhook en 360dialog (AUTO_WEBHOOK=0 lo desactiva)."""
+    global WEBHOOK_STATUS
+    base = os.environ.get("RENDER_EXTERNAL_URL", "").rstrip("/")
+    if os.environ.get("AUTO_WEBHOOK", "1") != "1" or not (base and D360_KEY and WEBHOOK_SECRET):
+        return
+    try:
+        r = httpx.post(
+            "https://waba-v2.360dialog.io/v1/configs/webhook",
+            headers={"D360-API-KEY": D360_KEY, "Content-Type": "application/json"},
+            json={"url": f"{base}/webhook/{WEBHOOK_SECRET}"},
+            timeout=20,
+        )
+        WEBHOOK_STATUS = "registrado" if r.status_code < 300 else f"error {r.status_code}"
+        if r.status_code >= 300:
+            log.error("No se pudo registrar el webhook: %s %s", r.status_code, r.text)
+    except Exception as e:  # noqa: BLE001
+        WEBHOOK_STATUS = f"error {type(e).__name__}"
+        log.exception("No se pudo registrar el webhook")
 
 
 # ---------- almacenamiento ----------
@@ -300,4 +323,4 @@ async def webhook(secret: str, request: Request, tasks: BackgroundTasks):
 
 @app.get("/")
 def health():
-    return {"ok": True, "modelo": MODEL, "bot_activo": BOT_ENABLED}
+    return {"ok": True, "modelo": MODEL, "bot_activo": BOT_ENABLED, "webhook": WEBHOOK_STATUS}
