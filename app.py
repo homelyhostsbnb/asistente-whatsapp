@@ -45,7 +45,7 @@ _pilot = os.environ.get("PILOT_NUMBERS", "").replace(" ", "")
 PILOT_ALL = _pilot == "*"
 PILOT = {n.lstrip("+") for n in _pilot.split(",") if n and n != "*"}
 DATA_DIR = Path(os.environ.get("DATA_DIR", "./data"))
-HUMAN_PAUSE_SECONDS = 2 * 3600  # si una persona contestó, el bot calla 2 horas
+HUMAN_PAUSE_SECONDS = int(os.environ.get("HUMAN_PAUSE_MINUTES", "0")) * 60  # 0 = el bot contesta aunque el equipo haya escrito
 HISTORY_TURNS = 20
 AUTO_REPLY_WINDOW = 15  # segundos
 
@@ -245,7 +245,7 @@ def _handle_guest_message(con, wa_id, texto, msg_id, ts):
     humano_ts = row[2] if row else None
     if not BOT_ENABLED or not (PILOT_ALL or wa_id in PILOT):
         return
-    if humano_ts and time.time() - humano_ts < HUMAN_PAUSE_SECONDS:
+    if HUMAN_PAUSE_SECONDS and humano_ts and time.time() - humano_ts < HUMAN_PAUSE_SECONDS:
         log.info("Conversación %s atendida por una persona; el bot no responde", wa_id)
         return
     try:
@@ -279,7 +279,7 @@ def handle_echo(to_wa_id, texto, msg_id):
         if last and time.time() - last < AUTO_REPLY_WINDOW:
             log.info("Eco automático de la app a %s (no pausa al bot): %s", to_wa_id, (texto or "")[:60])
             return
-        log.info("El equipo respondió a %s desde la app; el bot se pausa", to_wa_id)
+        log.info("El equipo respondió a %s desde la app", to_wa_id)
         con.execute(
             "INSERT INTO contactos (wa_id, humano_ts) VALUES (?,?) ON CONFLICT(wa_id) DO UPDATE SET humano_ts=excluded.humano_ts",
             (to_wa_id, time.time()),
