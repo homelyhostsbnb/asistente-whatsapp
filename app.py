@@ -18,6 +18,7 @@ Variables de entorno:
 """
 
 import json
+import re
 import logging
 import os
 import sqlite3
@@ -40,7 +41,7 @@ D360_KEY = os.environ.get("D360_API_KEY", "").strip()
 WEBHOOK_SECRET = os.environ.get("WEBHOOK_SECRET", "").strip()
 STAFF = json.loads(os.environ.get("STAFF_NUMBERS", "{}"))
 HOSTS = set(json.loads(os.environ.get("HOST_NUMBERS", "[]")))
-TEMPLATE = os.environ.get("ESCALATION_TEMPLATE", "")
+TEMPLATE = os.environ.get("ESCALATION_TEMPLATE", "aviso_equipo").strip()
 BOT_ENABLED = os.environ.get("BOT_ENABLED", "1") == "1"
 # Modo piloto: el bot solo contesta a estos números (lista separada por comas). "*" = todos. Vacío = nadie.
 _pilot = os.environ.get("PILOT_NUMBERS", "").replace(" ", "")
@@ -149,6 +150,8 @@ WEBHOOK_STATUS = "sin registrar"
 def register_webhook():
     """Al arrancar en Render, registra solo la URL del webhook en 360dialog (AUTO_WEBHOOK=0 lo desactiva)."""
     global WEBHOOK_STATUS
+    if D360_KEY and os.environ.get("RENDER_EXTERNAL_URL"):
+        ensure_template()
     base = os.environ.get("RENDER_EXTERNAL_URL", "").rstrip("/")
     if os.environ.get("AUTO_WEBHOOK", "1") != "1" or not (base and D360_KEY and WEBHOOK_SECRET):
         return
@@ -324,18 +327,71 @@ def send_template(to, params):
     return r.status_code < 300
 
 
+TEMPLATE_BODY = ("🔔 Aviso del asistente de WhatsApp: un huésped necesita atención.\n"
+                 "Lugar: {{1}}\nWhatsApp del huésped: {{2}}\nMotivo: {{3}}\nSu último mensaje: {{4}}\n"
+                 "Por favor contáctalo en cuanto puedas.")
+TEMPLATE_STATUS = {"estado": "sin revisar", "ts": 0}
+
+
+def _templates_url():
+    return "https://waba-v2.360dialog.io/v1/configs/templates"
+
+
+def template_status(refresh=False):
+    """Estado de la plantilla de aviso en Meta (APPROVED, PENDING, REJECTED...). Se revisa como máximo cada 10 min."""
+    if not TEMPLATE or not D360_KEY:
+        return "sin plantilla"
+    if refresh or time.time() - TEMPLATE_STATUS["ts"] > 600:
+        try:
+            r = httpx.get(_templates_url(), headers={"D360-API-KEY": D360_KEY}, timeout=20)
+            items = [t for t in r.json().get("waba_templates", []) if t.get("name") == TEMPLATE]
+            TEMPLATE_STATUS["estado"] = (items[0].get("status") or "?").upper() if items else "NO EXISTE"
+        except Exception as e:  # noqa: BLE001
+            TEMPLATE_STATUS["estado"] = f"error {type(e).__name__}"
+        TEMPLATE_STATUS["ts"] = time.time()
+    return TEMPLATE_STATUS["estado"]
+
+
+def ensure_template():
+    """Crea la plantilla de aviso al equipo en 360dialog/Meta si no existe (Meta la revisa en minutos u horas)."""
+    if template_status(refresh=True) != "NO EXISTE":
+        return
+    body = {"name": TEMPLATE, "category": "UTILITY", "language": "es_MX",
+            "components": [{"type": "BODY", "text": TEMPLATE_BODY,
+                            "example": {"body_text": [["UVA Poniente 107", "+5215512345678", "Pide cobijas extra",
+                                                       "Hola, ¿me pueden traer más cobijas?"]]}}]}
+    try:
+        r = httpx.post(_templates_url(), headers={"D360-API-KEY": D360_KEY, "Content-Type": "application/json"},
+                       json=body, timeout=20)
+        log.info("Plantilla %s enviada a revisión: %s %s", TEMPLATE, r.status_code, r.text[:300])
+    except Exception as e:  # noqa: BLE001
+        log.error("No se pudo crear la plantilla: %s", type(e).__name__)
+    template_status(refresh=True)
+
+
+def _param(t):
+    # Meta no acepta saltos de línea, tabuladores ni más de 4 espacios seguidos en los parámetros
+    return re.sub(r"\s+", " ", str(t or "-")).strip()[:500] or "-"
+
+
+def staff_for(propiedad):
+    dest = STAFF.get(propiedad) or STAFF.get("default") or []
+    return [str(n).lstrip("+").replace(" ", "") for n in ([dest] if isinstance(dest, str) else dest) if n]
+
+
 def notify_staff(propiedad, departamento, guest, motivo, ultimo_msg):
-    to = STAFF.get(propiedad) or STAFF.get("default")
-    if not to:
+    nums = staff_for(propiedad)
+    if not nums:
         log.warning("Sin encargado para %s", propiedad)
         return
     lugar = f"{propiedad} {departamento}".strip()
     texto = f"🔔 Huésped necesita atención\n{lugar}\nWhatsApp: +{guest}\nMotivo: {motivo}\nÚltimo mensaje: {ultimo_msg}"
-    # Fuera de la ventana de 24 h solo se puede enviar una plantilla aprobada.
-    if TEMPLATE:
-        if send_template(to, [lugar, f"+{guest}", motivo, ultimo_msg[:500]]):
-            return
-    send_text(to, texto)
+    aprobada = template_status() == "APPROVED"
+    for to in nums:
+        # Fuera de la ventana de 24 h solo llega una plantilla aprobada; si no, se intenta como texto.
+        if aprobada and send_template(to, [_param(lugar), _param(f"+{guest}"), _param(motivo), _param(ultimo_msg)]):
+            continue
+        send_text(to, texto)
 
 
 # ---------- Claude ----------
@@ -684,4 +740,5 @@ async def webhook(secret: str, request: Request, tasks: BackgroundTasks):
 
 @app.get("/")
 def health():
-    return {"ok": True, "modelo": MODEL, "bot_activo": BOT_ENABLED, "responde_a": "todos" if PILOT_ALL else f"{len(PILOT)} numeros de prueba", "webhook": WEBHOOK_STATUS}
+    return {"ok": True, "modelo": MODEL, "bot_activo": BOT_ENABLED, "responde_a": "todos" if PILOT_ALL else f"{len(PILOT)} numeros de prueba", "webhook": WEBHOOK_STATUS, "plantilla_aviso": template_status(),
+            "avisos_a": {k: len(staff_for(k)) for k in STAFF}}
