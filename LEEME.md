@@ -28,6 +28,9 @@ Servidor pequeño (Python) que conecta el WhatsApp Business de Homely Hosts (360
 | `ESCALATION_TEMPLATE` | (Opcional) nombre de la plantilla aprobada para avisos fuera de la ventana de 24 h |
 | `BOT_ENABLED` | `0` para pausar respuestas automáticas |
 
+## Pruebas
+Escribe `/reiniciar` al WhatsApp del negocio para que el asistente olvide tu conversación, propiedad y departamento.
+
 ## Publicar
 1. Subir esta carpeta a un repositorio privado de GitHub.
 2. En Render: New → Blueprint → elegir el repositorio (lee `render.yaml`). Llenar las variables.

@@ -238,7 +238,18 @@ def handle_guest_message(wa_id, texto, msg_id, ts):
         _handle_guest_message(con, wa_id, texto, msg_id, ts)
 
 
+RESET_WORDS = {"/reiniciar", "#reiniciar", "/reset"}
+
+
 def _handle_guest_message(con, wa_id, texto, msg_id, ts):
+    if (texto or "").strip().lower() in RESET_WORDS:
+        # Para pruebas: olvida la conversación, la propiedad y el departamento de este número.
+        con.execute("DELETE FROM mensajes WHERE wa_id=?", (wa_id,))
+        con.execute("DELETE FROM contactos WHERE wa_id=?", (wa_id,))
+        con.commit()
+        log.info("Conversación de %s reiniciada", wa_id)
+        send_text(wa_id, "🔄 Conversación reiniciada. Escribe como si fueras un huésped nuevo.")
+        return
     if not save_msg(con, wa_id, "huesped", texto, msg_id, ts):
         return
     row = con.execute("SELECT propiedad, departamento, humano_ts FROM contactos WHERE wa_id=?", (wa_id,)).fetchone()
