@@ -1,4 +1,4 @@
-"""Asistente virtual de WhatsApp para huéspedes (Homely Hosts / UVA Poniente).
+"""Asistente virtual de WhatsApp para huéspedes (Homely Hosts).
 
 Recibe los webhooks de 360dialog (WhatsApp Cloud API, modo coexistencia),
 responde con Claude usando la base de conocimiento y avisa al encargado
@@ -8,7 +8,7 @@ Variables de entorno:
   ANTHROPIC_API_KEY   clave de la API de Claude
   D360_API_KEY        API key del número en 360dialog
   WEBHOOK_SECRET      texto secreto que va en la URL del webhook
-  STAFF_NUMBERS       JSON {"UVA Poniente": "5215512345678", ...} encargado por propiedad
+  STAFF_NUMBERS       JSON {"UVA Morada": "5215512345678", ...} encargado por propiedad
   HOST_NUMBERS        JSON ["5215511111111", ...] anfitrionas (María, Jessica, Elena):
                       sus mensajes son retroalimentación, no huéspedes
   ESCALATION_TEMPLATE nombre de la plantilla aprobada para avisos (opcional)
@@ -52,8 +52,10 @@ AUTO_REPLY_WINDOW = 15  # segundos
 KNOWLEDGE = (Path(__file__).parent / "conocimiento.md").read_text(encoding="utf-8")
 
 SYSTEM = f"""Eres el asistente virtual de WhatsApp de Homely Hosts, que administra alojamientos en México:
-UVA Poniente en Puebla (antes llamada Casa Elena; si un huésped dice "Casa Elena" es el mismo lugar), Mezzanine Reforma en CDMX,
-las casas Robalo 14/15/16 y N23 Naranja en Cancún, y Tulum Amira 104.
+UVA Morada, hotel en Puebla Centro, Av. 7 Poniente 313 (antes Casa Elena; si dicen "Casa Elena" o "UVA Poniente" es el mismo lugar);
+Depani, departamentos en CDMX en Reforma 369 / Río Guadalquivir 109 (en Airbnb aparece como "Mezzanine Reforma");
+Aldea Villas, las casas en Cancún: Robalo 14/15/16 y N23 Naranja; y Tulum Amira 104.
+Usa estos nombres de marca al hablar con los huéspedes.
 
 Cómo respondes:
 - En el idioma del huésped. Tono cálido y cordial como el equipo: saludo, respuesta clara, cierre amable ("¡Excelente día!", "¡Buen viaje!").
@@ -84,7 +86,7 @@ OUTPUT_SCHEMA = {
         "respuesta": {"type": "string", "description": "Mensaje para el huésped"},
         "propiedad": {
             "type": "string",
-            "enum": ["UVA Poniente", "Mezzanine Reforma", "Robalo", "N23 Naranja", "Tulum Amira", "Desconocida"],
+            "enum": ["UVA Morada", "Depani", "Aldea Villas Robalo", "Aldea Villas N23 Naranja", "Tulum Amira", "Desconocida"],
         },
         "departamento": {"type": "string", "description": "Número de depto o casa si se sabe, si no vacío"},
         "escalar": {"type": "boolean"},

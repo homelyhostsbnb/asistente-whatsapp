@@ -1,5 +1,7 @@
 # Base de conocimiento: propiedades de Cacho (Airbnb)
 
+**Marcas:** UVA Morada = hotel en Puebla Centro (Av. 7 Poniente 313). Depani = departamentos en CDMX (Paseo de la Reforma 369 / Río Guadalquivir 109). Aldea Villas = casas en Cancún (Robalo 14/15/16 y N23 Naranja).
+
 Extraído de Airbnb el 9 dic 2026 (editor de anuncios + guía de llegada + 18 conversaciones recientes ya leídas).
 Uso: fuente para el asistente de WhatsApp. **Confidencial**: contiene contraseñas de wifi y códigos de acceso.
 
@@ -7,9 +9,9 @@ Total: 42 anuncios en Airbnb, que en realidad son **5 propiedades** (varios anun
 
 ---
 
-## 1. UVA Poniente, antes Casa Elena (Puebla, Centro Histórico) — 26 anuncios / departamentos
+## 1. UVA Morada, hotel (antes Casa Elena) (Puebla, Centro Histórico) — 26 anuncios / departamentos
 
-**Nombre:** la propiedad cambia de nombre de Casa Elena a **UVA Poniente**. El asistente debe usar UVA Poniente; si un huésped dice "Casa Elena", es el mismo lugar.
+**Nombre:** el hotel se llama **UVA Morada** (Av. 7 Poniente 313, Puebla Centro). Antes se llamaba Casa Elena; si un huésped dice "Casa Elena" o "UVA Poniente", es el mismo lugar.
 
 **Dirección:** Avenida 7 Poniente 313, Col. Centro, C.P. 72000, Puebla, Pue.
 **Mapa:** https://maps.app.goo.gl/DuypeASEw6pr6dDj9
@@ -63,7 +65,7 @@ Amenidades comunes: agua caliente, wifi, TV, ropa de cama, toallas, shampoo, sec
 
 ---
 
-## 2. Mezzanine Reforma (CDMX) — anuncios MZ, MZ. 1A, MZ. 1B (+ duplicados "bye")
+## 2. Depani (departamentos en CDMX; en Airbnb "Mezzanine Reforma") — anuncios MZ, MZ. 1A, MZ. 1B (+ duplicados "bye")
 
 **Dirección / entrada:** Río Guadalquivir #109, Col. Cuauhtémoc, 06500 (a pasos del Ángel de la Independencia; el edificio da a Paseo de la Reforma 369).
 **Horarios:** check-in 4:00 p.m. a 9:00 p.m. · check-out 11:00 a.m.
@@ -84,7 +86,7 @@ Amenidades comunes: agua caliente, wifi, TV, ropa de cama, toallas, shampoo, sec
 
 ---
 
-## 3. Robalo 14, 15 y 16 (Cancún) — casas con alberca
+## 3. Aldea Villas: Robalo 14, 15 y 16 (Cancún) — casas con alberca
 
 **Ubicación:** Calle Robalo 14 / 15 / 16, Supermanzana 3, 77500 Cancún. A 5 min de Zona Hotelera; supermercado cruzando la calle; parques y restaurantes cerca.
 Mapa R16: https://maps.app.goo.gl/aNitEcFzPE2Bt44h9
@@ -110,7 +112,7 @@ R16: 6 recámaras (la sexta tiene acceso directo a la alberca), regadera exterio
 
 ---
 
-## 4. N23 Naranja (Cancún, Puerto Cancún) — casa familiar con alberca
+## 4. Aldea Villas: N23 Naranja (Cancún, Puerto Cancún) — casa familiar con alberca
 
 **Dirección:** Naranja 23, Supermanzana 2A, 77500 Cancún.
 **Horarios:** check-in 4:00 p.m. · check-out 11:00 a.m.
@@ -136,7 +138,7 @@ Amira District, Zona Hotelera Tulum, a 100 m de Papaya Playa. Mapa: https://maps
 7. Grupos grandes: lista de nombres y hora de llegada.
 
 ## Cómo responde el equipo (tono a imitar)
-Cálido y formal, con mayúsculas para resaltar (CHECK IN, LIMPIEZA, REGLAMENTO), listas numeradas, cierres como "¡Buen viaje!", "Excelente día!!!", "Será un placer recibirlos", "Considera a UVA Poniente como tu nuevo hogar" (antes decía Casa Elena). Mensajes programados: bienvenida con instrucciones, día de llegada (código y número de depto), revisión post llegada ("¿Cómo encontraste el AIRBNB?"), despedida.
+Cálido y formal, con mayúsculas para resaltar (CHECK IN, LIMPIEZA, REGLAMENTO), listas numeradas, cierres como "¡Buen viaje!", "Excelente día!!!", "Será un placer recibirlos", "Considera a UVA Morada como tu nuevo hogar" (antes decía Casa Elena). Mensajes programados: bienvenida con instrucciones, día de llegada (código y número de depto), revisión post llegada ("¿Cómo encontraste el AIRBNB?"), despedida.
 
 ## Para escalar siempre a una persona
 Códigos de caja de llaves, cambios de reservación o reembolsos, quejas o desperfectos, huéspedes o visitas extra, early check-in, emergencias.
