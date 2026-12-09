@@ -47,6 +47,7 @@ PILOT = {n.lstrip("+") for n in _pilot.split(",") if n and n != "*"}
 DATA_DIR = Path(os.environ.get("DATA_DIR", "./data"))
 HUMAN_PAUSE_SECONDS = 2 * 3600  # si una persona contestó, el bot calla 2 horas
 HISTORY_TURNS = 20
+AUTO_REPLY_WINDOW = 15  # segundos
 
 KNOWLEDGE = (Path(__file__).parent / "conocimiento.md").read_text(encoding="utf-8")
 
@@ -272,7 +273,13 @@ def _handle_guest_message(con, wa_id, texto, msg_id, ts):
 def handle_echo(to_wa_id, texto, msg_id):
     """Mensaje que alguien del equipo envió desde la app del celular (coexistencia)."""
     with closing(db()) as con:
+        last = con.execute("SELECT MAX(ts) FROM mensajes WHERE wa_id=? AND rol='huesped'", (to_wa_id,)).fetchone()[0]
         save_msg(con, to_wa_id, "equipo", texto, msg_id)
+        # Los mensajes automáticos de la app (bienvenida / ausencia) salen segundos después del huésped: no pausan al bot.
+        if last and time.time() - last < AUTO_REPLY_WINDOW:
+            log.info("Eco automático de la app a %s (no pausa al bot): %s", to_wa_id, (texto or "")[:60])
+            return
+        log.info("El equipo respondió a %s desde la app; el bot se pausa", to_wa_id)
         con.execute(
             "INSERT INTO contactos (wa_id, humano_ts) VALUES (?,?) ON CONFLICT(wa_id) DO UPDATE SET humano_ts=excluded.humano_ts",
             (to_wa_id, time.time()),
