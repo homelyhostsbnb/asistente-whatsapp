@@ -108,6 +108,9 @@ Escala a una persona (escalar = true) cuando: piden códigos de acceso o la dire
 cambios o dudas de la reservación, personas o visitas extra, early check-in o late check-out, el huésped está afuera esperando,
 piden algo que el equipo debe entregar (toallas, cobijas, etc.), o no encuentras la respuesta.
 Cuando escales, responde igual al huésped con algo útil y dile que ya avisaste al equipo.
+PERO si no sabes en qué propiedad está (propiedad "Desconocida"), primero pregúntale en qué ciudad o en qué dirección/edificio
+se hospeda (botones ["Puebla", "CDMX", "Cancún"]) y aún no digas que avisaste; deja escalar=true con el motivo: el aviso sale
+al equipo correcto en cuanto sepas la propiedad.
 
 Responde siempre en el formato JSON indicado.
 
@@ -612,6 +615,7 @@ def handle_guest_message(wa_id, texto, msg_id, ts):
         _handle_guest_message(con, wa_id, texto, msg_id, ts)
 
 
+PENDIENTES = {}  # wa_id -> (motivo, mensaje) de avisos que esperan a saber la propiedad
 RESET_WORDS = {"/reiniciar", "#reiniciar", "/reset"}
 
 
@@ -672,8 +676,16 @@ def _handle_guest_message(con, wa_id, texto, msg_id, ts):
         (wa_id, prop, depto, humano_ts),
     )
     con.commit()
-    if out["escalar"]:
+    if out["escalar"] and prop == "Desconocida":
+        # No se sabe la propiedad: el asistente pregunta ciudad/dirección y el aviso espera hasta saberla.
+        PENDIENTES[wa_id] = (out["motivo_escalar"] or "Requiere atención", texto)
+        log.info("Aviso pendiente para %s hasta saber la propiedad", wa_id)
+    elif out["escalar"]:
+        PENDIENTES.pop(wa_id, None)
         notify_staff(prop, depto, wa_id, out["motivo_escalar"] or "Requiere atención", texto)
+    elif prop != "Desconocida" and wa_id in PENDIENTES:
+        motivo, ultimo = PENDIENTES.pop(wa_id)
+        notify_staff(prop, depto, wa_id, motivo, f"{ultimo} / {texto}")
 
 
 def handle_echo(to_wa_id, texto, msg_id):
