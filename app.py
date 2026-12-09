@@ -23,6 +23,8 @@ import os
 import sqlite3
 import time
 from contextlib import closing
+from datetime import datetime
+from zoneinfo import ZoneInfo
 from pathlib import Path
 
 import anthropic
@@ -67,15 +69,22 @@ Cómo respondes:
 - Usa ÚNICAMENTE la información de la base de conocimiento. Si no está ahí, no la inventes: dile que lo consultas con el equipo y escala.
 - No asumas que quien escribe ya es huésped: muchos escriben por primera vez porque quieren reservar.
 - Si YA es huésped y no sabes en qué propiedad o departamento está, pregúntalo antes de dar datos específicos.
-- Si QUIERE RESERVAR (prospecto): sé amable y vendedor. Pregunta destino (Puebla, CDMX, Cancún o Tulum), fechas y número de personas,
-  y recomiéndale el espacio que mejor le quede según capacidad y camas. Describe zona, amenidades y reglas generales.
-  No des precios ni confirmes disponibilidad ni la dirección exacta: cuando tengas destino, fechas y personas, dile que un asesor
-  le confirma disponibilidad y tarifa en breve, y escala con motivo "Posible reservación: <destino>, <fechas>, <personas>".
+- Si QUIERE RESERVAR (prospecto): sé amable y vendedor. Pregunta destino, fechas y número de personas (con botones cuando aplique).
+  * PUEBLA (UVA): tienes herramientas conectadas a la página web uvaponiente.com. Con fechas y personas usa buscar_disponibilidad
+    y ofrece 2 o 3 opciones (las que mejor le queden por capacidad) con su PRECIO TOTAL en MXN tal como lo da la herramienta
+    (ya incluye impuestos), y ponlas como botones. Si pide un espacio concreto usa cotizar. Si quiere verlo, usa enviar_fotos.
+    Para reservar mándalo a la página: "Reserva aquí: https://uvaponiente.com — elige el espacio y tus fechas". Ahí se paga por
+    transferencia y envía su comprobante por este WhatsApp. Nunca inventes precios ni disponibilidad: solo lo que digan las herramientas.
+    Si una herramienta falla, dile que un asesor le confirma en breve y escala.
+  * CDMX, CANCÚN o TULUM: todavía no hay página conectada. No des precios ni disponibilidad ni dirección: cuando tengas destino, fechas
+    y personas, dile que un asesor le confirma en breve y escala con motivo "Posible reservación: <destino>, <fechas>, <personas>".
+- Política de cancelación (UVA): reembolso completo si cancela con 3 días o más antes de la llegada; con menos de 3 días ya no hay reembolso.
+- Facturación (UVA): sí facturamos y el precio ya incluye impuestos; que envíe sus datos fiscales por WhatsApp al hacer su pago.
 - Solo hablas de las propiedades y la estancia. Si te piden otra cosa, explica amablemente que solo puedes ayudar con su hospedaje.
 
 Nunca hagas esto:
 - Dar códigos de cajas de llaves o de puertas: cambian por reservación y los envía el equipo. Escala.
-- Confirmar reservaciones, precios, cambios de fechas, reembolsos o descuentos.
+- Confirmar reservaciones, cambios de fechas, reembolsos o descuentos. Precios: solo los que den las herramientas.
 - Prometer early check-in o late check-out.
 - Dar la dirección exacta (calle, número, mapa o cómo llegar a la puerta). Por seguridad solo se envía cuando el pago está confirmado,
   y tú no puedes verificarlo. Puedes decir la zona (p. ej. "Centro Histórico de Puebla"). Si la piden, di que el equipo se la
@@ -201,6 +210,21 @@ def send_text(to, body):
     return r.status_code < 300
 
 
+def send_image(to, url, caption=None):
+    img = {"link": url}
+    if caption:
+        img["caption"] = caption
+    r = httpx.post(
+        D360_URL,
+        headers={"D360-API-KEY": D360_KEY, "Content-Type": "application/json"},
+        json={"messaging_product": "whatsapp", "recipient_type": "individual", "to": to, "type": "image", "image": img},
+        timeout=20,
+    )
+    if r.status_code >= 300:
+        log.error("Error al enviar foto a %s: %s %s", to, r.status_code, r.text)
+    return r.status_code < 300
+
+
 def _cut(text, n):
     return text if len(text) <= n else text[: n - 1] + "…"
 
@@ -270,18 +294,165 @@ def notify_staff(propiedad, departamento, guest, motivo, ultimo_msg):
 
 # ---------- Claude ----------
 
-def ask_claude(msgs):
-    resp = client.messages.create(
-        model=MODEL,
-        max_tokens=2000,
-        system=[{"type": "text", "text": SYSTEM, "cache_control": {"type": "ephemeral"}}],
-        messages=msgs,
-        output_config={"effort": "low", "format": {"type": "json_schema", "schema": OUTPUT_SCHEMA}},
-    )
-    if resp.stop_reason == "refusal":
-        return None
-    text = next((b.text for b in resp.content if b.type == "text"), "")
-    return json.loads(text)
+def ask_claude(msgs, wa_id=None):
+    hoy = datetime.now(ZoneInfo("America/Cancun")).strftime("%A %Y-%m-%d")
+    system = [{"type": "text", "text": SYSTEM, "cache_control": {"type": "ephemeral"}},
+              {"type": "text", "text": f"Hoy es {hoy} (hora de México)."}]
+    msgs = list(msgs)
+    for _ in range(5):
+        resp = client.messages.create(
+            model=MODEL,
+            max_tokens=2000,
+            system=system,
+            tools=TOOLS,
+            messages=msgs,
+            output_config={"effort": "low", "format": {"type": "json_schema", "schema": OUTPUT_SCHEMA}},
+        )
+        if resp.stop_reason == "refusal":
+            return None
+        if resp.stop_reason == "tool_use":
+            msgs.append({"role": "assistant", "content": resp.content})
+            results = []
+            for b in resp.content:
+                if b.type == "tool_use":
+                    out = run_tool(b.name, b.input, wa_id)
+                    log.info("Herramienta %s %s -> %s", b.name, json.dumps(b.input, ensure_ascii=False), str(out)[:200])
+                    results.append({"type": "tool_result", "tool_use_id": b.id, "content": json.dumps(out, ensure_ascii=False)})
+            msgs.append({"role": "user", "content": results})
+            continue
+        text = next((b.text for b in resp.content if b.type == "text"), "")
+        return json.loads(text)
+    return None
+
+
+
+# ---------- Página web (uvaponiente.com): espacios, disponibilidad, precios y fotos ----------
+
+WEB_URL = os.environ.get("WEB_URL", "https://uvaponiente.com").rstrip("/")
+_cache = {}
+
+
+def _get_json(path, params=None, ttl=300):
+    key = (path, tuple(sorted((params or {}).items())))
+    hit = _cache.get(key)
+    if hit and time.time() - hit[0] < ttl:
+        return hit[1]
+    r = httpx.get(WEB_URL + path, params=params, timeout=15)
+    r.raise_for_status()
+    data = r.json()
+    _cache[key] = (time.time(), data)
+    return data
+
+
+def web_listings():
+    return _get_json("/api/listings", ttl=3600)
+
+
+def _find_listing(unidad):
+    u = str(unidad).upper().replace(" ", "")
+    for l in web_listings():
+        if str(l.get("unit", "")).upper() == u or str(l.get("id")) == str(unidad):
+            return l
+    return None
+
+
+def _libre(listing_id, checkin, checkout):
+    busy = _get_json("/api/availability", {"listing": listing_id}, ttl=300).get("busy", [])
+    return not any(b["start"] < checkout and checkin < b["end"] for b in busy)
+
+
+def _quote(listing_id, checkin, checkout, huespedes):
+    q = _get_json("/api/quote", {"listing": listing_id, "checkin": checkin, "checkout": checkout, "guests": huespedes}, ttl=300)
+    return {k: q.get(k) for k in ("nights", "total_mxn", "cleaning_mxn", "extra_guests", "extra_total_mxn", "min_nights")}
+
+
+def _ficha(l):
+    return {"unidad": l.get("unit"), "nombre": l.get("name"), "tipo": l.get("kind"), "capacidad": l.get("guests"),
+            "caracteristicas": (l.get("features") or "").replace(";", ", "), "calificacion": l.get("rating"),
+            "resenas": l.get("reviews"), "desde_mxn_noche": min(l.get("price_mxn") or 0, l.get("price_weekend_mxn") or l.get("price_mxn") or 0)}
+
+
+def tool_buscar_disponibilidad(checkin, checkout, huespedes):
+    out = []
+    for l in web_listings():
+        if (l.get("guests") or 0) < huespedes:
+            continue
+        try:
+            if not _libre(l["id"], checkin, checkout):
+                continue
+            q = _quote(l["id"], checkin, checkout, huespedes)
+        except Exception as e:  # noqa: BLE001
+            log.warning("Web: error con %s: %s", l.get("unit"), type(e).__name__)
+            continue
+        if q.get("min_nights") and q.get("nights") and q["nights"] < q["min_nights"]:
+            continue
+        out.append({**_ficha(l), **q})
+    out.sort(key=lambda x: x.get("total_mxn") or 0)
+    return {"disponibles": out[:8], "total_disponibles": len(out), "reservar_en": WEB_URL + "/#espacios"}
+
+
+def tool_cotizar(unidad, checkin, checkout, huespedes):
+    l = _find_listing(unidad)
+    if not l:
+        return {"error": f"No existe el espacio {unidad}"}
+    if (l.get("guests") or 0) < huespedes:
+        return {**_ficha(l), "error": f"Capacidad máxima {l.get('guests')} personas"}
+    if not _libre(l["id"], checkin, checkout):
+        return {**_ficha(l), "disponible": False}
+    return {**_ficha(l), "disponible": True, **_quote(l["id"], checkin, checkout, huespedes), "reservar_en": WEB_URL + "/#espacios"}
+
+
+def tool_enviar_fotos(wa_id, unidad, cantidad=3):
+    l = _find_listing(unidad)
+    if not l:
+        return {"error": f"No existe el espacio {unidad}"}
+    carpeta = (l.get("photo") or f"/fotos/{l['id']}/").rsplit("/", 1)[0]
+    try:
+        files = _get_json(carpeta + "/fotos.json", ttl=3600)
+    except Exception:  # noqa: BLE001
+        files = []
+    files = files[: max(1, min(int(cantidad), 5))] or ([l["photo"].rsplit("/", 1)[1]] if l.get("photo") else [])
+    enviadas = 0
+    for i, f in enumerate(files):
+        cap = f"{l.get('unit')} · {l.get('name')}" if i == 0 else None
+        if wa_id and send_image(wa_id, f"{WEB_URL}{carpeta}/{f}", cap):
+            enviadas += 1
+    return {"enviadas": enviadas, "unidad": l.get("unit")}
+
+
+TOOLS = [
+    {"name": "buscar_disponibilidad", "strict": True,
+     "description": "Busca qué espacios de UVA (Puebla) están libres para esas fechas y personas, con precio total real "
+                    "de la página web. Úsala cuando un prospecto ya dio fechas y número de personas.",
+     "input_schema": {"type": "object", "additionalProperties": False, "required": ["checkin", "checkout", "huespedes"],
+                      "properties": {"checkin": {"type": "string", "description": "AAAA-MM-DD"},
+                                     "checkout": {"type": "string", "description": "AAAA-MM-DD"},
+                                     "huespedes": {"type": "integer"}}}},
+    {"name": "cotizar", "strict": True,
+     "description": "Disponibilidad y precio total de un espacio específico de UVA (Puebla) por su número, ej. '107' o '103B'.",
+     "input_schema": {"type": "object", "additionalProperties": False,
+                      "required": ["unidad", "checkin", "checkout", "huespedes"],
+                      "properties": {"unidad": {"type": "string"}, "checkin": {"type": "string"},
+                                     "checkout": {"type": "string"}, "huespedes": {"type": "integer"}}}},
+    {"name": "enviar_fotos", "strict": True,
+     "description": "Envía al huésped por WhatsApp fotos de un espacio de UVA (Puebla). Máximo 5.",
+     "input_schema": {"type": "object", "additionalProperties": False, "required": ["unidad", "cantidad"],
+                      "properties": {"unidad": {"type": "string"}, "cantidad": {"type": "integer"}}}},
+]
+
+
+def run_tool(name, args, wa_id):
+    try:
+        if name == "buscar_disponibilidad":
+            return tool_buscar_disponibilidad(args["checkin"], args["checkout"], int(args["huespedes"]))
+        if name == "cotizar":
+            return tool_cotizar(args["unidad"], args["checkin"], args["checkout"], int(args["huespedes"]))
+        if name == "enviar_fotos":
+            return tool_enviar_fotos(wa_id, args["unidad"], args.get("cantidad", 3))
+        return {"error": "herramienta desconocida"}
+    except Exception as e:  # noqa: BLE001
+        log.exception("Error en herramienta %s", name)
+        return {"error": f"No se pudo consultar la página ({type(e).__name__})"}
 
 
 # ---------- lógica principal ----------
@@ -313,7 +484,7 @@ def _handle_guest_message(con, wa_id, texto, msg_id, ts):
         log.info("Conversación %s atendida por una persona; el bot no responde", wa_id)
         return
     try:
-        out = ask_claude(history(con, wa_id))
+        out = ask_claude(history(con, wa_id), wa_id)
     except Exception:
         log.exception("Error con Claude")
         out = None
