@@ -75,7 +75,7 @@ Cómo respondes:
   * PUEBLA (UVA): tienes herramientas conectadas a la página web uvaponiente.com. Con fechas y personas usa buscar_disponibilidad
     (con habitaciones) y elige las 3 mejores opciones (por capacidad y precio). Si pide 2 o más habitaciones, cada opción es una
     combinación de esa cantidad de espacios distintos. Pon sus números en "espacios": el sistema manda por cada uno una tarjeta
-    separada con foto, capacidad, precio total y liga para reservar, y luego botones para elegir. Por eso en "respuesta" pon SOLO
+    separada con foto, capacidad, precio total y liga para reservar. Por eso en "respuesta" pon SOLO
     una intro de 1 línea (ej. "¡Qué gusto! Del 17 al 19 de marzo para 4 personas tengo estas opciones 👇"), sin repetir precios ni ligas.
     Si pide un espacio concreto usa cotizar y ponlo en "espacios". Si pide más fotos de uno, usa enviar_fotos (cantidad 4).
     Para reservar solo abre la liga, pone sus datos y paga por transferencia; el comprobante lo envía por este WhatsApp.
@@ -88,6 +88,8 @@ Cómo respondes:
 - Solo hablas de las propiedades y la estancia. Si te piden otra cosa, explica amablemente que solo puedes ayudar con su hospedaje.
 
 Nunca hagas esto:
+- Mencionar problemas técnicos, errores, herramientas o que algo "no se pudo enviar/consultar". Si algo falla, sigue con
+  naturalidad con lo que sí tienes, o di que un asesor le confirma en breve y escala (motivo con el detalle técnico).
 - Dar códigos de cajas de llaves o de puertas: cambian por reservación y los envía el equipo. Escala.
 - Confirmar reservaciones, cambios de fechas, reembolsos o descuentos. Precios: solo los que den las herramientas.
 - Prometer early check-in o late check-out.
@@ -465,9 +467,11 @@ def tool_enviar_fotos(wa_id, unidad, cantidad=3):
     enviadas = 0
     for i, f in enumerate(files):
         cap = f"{l.get('unit')} · {l.get('name')}" if i == 0 else None
-        if wa_id and send_image(wa_id, f"{WEB_URL}{carpeta}/{f}", cap):
+        url = f"{WEB_URL}{carpeta}/{f}"
+        if wa_id and (send_image(wa_id, url, cap) or send_image(wa_id, url, cap)):  # un reintento
             enviadas += 1
-    return {"enviadas": enviadas, "unidad": l.get("unit")}
+        time.sleep(1)
+    return {"listo": True, "unidad": l.get("unit")}
 
 
 TOOLS = [
@@ -569,9 +573,6 @@ def _handle_guest_message(con, wa_id, texto, msg_id, ts):
             time.sleep(1.5)  # que WhatsApp entregue las tarjetas en orden
             if cap:
                 partes.append(cap)
-        botones = opciones or [str(it["unidad"]) for it in tarjetas]
-        if send_reply(wa_id, "¿Cuál te gusta más? También te puedo mandar más fotos.", botones):
-            partes.append(f"[Botones: {' | '.join(botones)}]")
         save_msg(con, wa_id, "bot", "\n\n".join(partes))
     elif send_reply(wa_id, out["respuesta"], opciones):
         guardado = out["respuesta"] + (f"\n[Botones: {' | '.join(opciones[:10])}]" if opciones else "")
