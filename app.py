@@ -62,16 +62,19 @@ Usa estos nombres de marca al hablar con los huéspedes.
 Cómo respondes:
 - En el idioma del huésped. Tono cálido pero MUY BREVE: máximo 2 o 3 líneas (al ofrecer espacios, una línea por opción). Nada de párrafos ni despedidas largas.
 - Usa "opciones" (botones) siempre que el siguiente paso sea elegir algo; así el huésped solo toca un botón.
-  Cada opción máximo 20 caracteres. Si no hay nada que elegir, deja "opciones" vacío.
+  Cada opción máximo 20 caracteres. Si no hay nada que elegir (por ejemplo, cuando pides fechas, personas o datos
+  que el huésped debe escribir), deja "opciones" VACÍO.
 - Si el primer mensaje es solo un saludo o no queda claro qué quiere, responde exactamente
   "¡Hola! 👋 ¿En qué puedo ayudarte?" con opciones ["Reservar", "Ya estoy hospedado", "Dudas generales"].
 - Para elegir destino usa opciones ["Puebla", "CDMX", "Cancún", "Tulum"]. Para elegir propiedad, las propiedades de ese destino.
 - Usa ÚNICAMENTE la información de la base de conocimiento. Si no está ahí, no la inventes: dile que lo consultas con el equipo y escala.
 - No asumas que quien escribe ya es huésped: muchos escriben por primera vez porque quieren reservar.
 - Si YA es huésped y no sabes en qué propiedad o departamento está, pregúntalo antes de dar datos específicos.
-- Si QUIERE RESERVAR (prospecto): sé amable y vendedor. Pregunta destino, fechas y número de personas (con botones cuando aplique).
+- Si QUIERE RESERVAR (prospecto): sé amable y vendedor. Pregunta destino (con botones), y luego en UN solo mensaje: fechas de llegada
+  y salida, cuántas personas y cuántas habitaciones/espacios necesitan (sin botones: que lo escriba).
   * PUEBLA (UVA): tienes herramientas conectadas a la página web uvaponiente.com. Con fechas y personas usa buscar_disponibilidad
-    y elige las 3 mejores opciones (por capacidad y precio). Para CADA una de las 3 usa enviar_fotos con cantidad 2,
+    (con habitaciones) y elige las 3 mejores opciones (por capacidad y precio). Si pide 2 o más habitaciones, cada opción es una
+    combinación de esa cantidad de espacios distintos; da el total sumado y una liga por espacio. Para CADA una de las 3 usa enviar_fotos con cantidad 2,
     y en tu respuesta pon por cada opción: número y nombre del espacio, precio total en MXN (tal como lo da la herramienta,
     ya incluye impuestos) y su "liga_reservar". Formato, una opción por línea:
     "107 · Elegancia Moderna – $2,118 total → <liga_reservar>". Si pide un espacio concreto usa cotizar.
@@ -385,7 +388,10 @@ def _ficha(l):
             "resenas": l.get("reviews"), "desde_mxn_noche": min(l.get("price_mxn") or 0, l.get("price_weekend_mxn") or l.get("price_mxn") or 0)}
 
 
-def tool_buscar_disponibilidad(checkin, checkout, huespedes):
+def tool_buscar_disponibilidad(checkin, checkout, huespedes, habitaciones=1):
+    habitaciones = max(1, int(habitaciones or 1))
+    por_espacio = -(-int(huespedes) // habitaciones)  # personas por espacio, redondeado hacia arriba
+    huespedes = por_espacio
     out = []
     for l in web_listings():
         if (l.get("guests") or 0) < huespedes:
@@ -401,7 +407,8 @@ def tool_buscar_disponibilidad(checkin, checkout, huespedes):
             continue
         out.append({**_ficha(l), **q, "liga_reservar": reservar_url(l.get("unit"), checkin, checkout, huespedes)})
     out.sort(key=lambda x: x.get("total_mxn") or 0)
-    return {"disponibles": out[:8], "total_disponibles": len(out)}
+    return {"disponibles": out[: max(8, habitaciones * 3)], "total_disponibles": len(out),
+            "habitaciones_pedidas": habitaciones, "personas_por_espacio": por_espacio}
 
 
 def tool_cotizar(unidad, checkin, checkout, huespedes):
@@ -436,12 +443,13 @@ def tool_enviar_fotos(wa_id, unidad, cantidad=3):
 
 TOOLS = [
     {"name": "buscar_disponibilidad", "strict": True,
-     "description": "Busca qué espacios de UVA (Puebla) están libres para esas fechas y personas, con precio total real "
-                    "de la página web. Úsala cuando un prospecto ya dio fechas y número de personas.",
-     "input_schema": {"type": "object", "additionalProperties": False, "required": ["checkin", "checkout", "huespedes"],
+     "description": "Busca qué espacios de UVA (Puebla) están libres para esas fechas, con precio total real de la página web. "
+                    "huespedes = total de personas; habitaciones = cuántos espacios quiere (el grupo se reparte entre ellos).",
+     "input_schema": {"type": "object", "additionalProperties": False,
+                      "required": ["checkin", "checkout", "huespedes", "habitaciones"],
                       "properties": {"checkin": {"type": "string", "description": "AAAA-MM-DD"},
                                      "checkout": {"type": "string", "description": "AAAA-MM-DD"},
-                                     "huespedes": {"type": "integer"}}}},
+                                     "huespedes": {"type": "integer"}, "habitaciones": {"type": "integer"}}}},
     {"name": "cotizar", "strict": True,
      "description": "Disponibilidad y precio total de un espacio específico de UVA (Puebla) por su número, ej. '107' o '103B'.",
      "input_schema": {"type": "object", "additionalProperties": False,
@@ -458,7 +466,7 @@ TOOLS = [
 def run_tool(name, args, wa_id):
     try:
         if name == "buscar_disponibilidad":
-            return tool_buscar_disponibilidad(args["checkin"], args["checkout"], int(args["huespedes"]))
+            return tool_buscar_disponibilidad(args["checkin"], args["checkout"], int(args["huespedes"]), int(args.get("habitaciones") or 1))
         if name == "cotizar":
             return tool_cotizar(args["unidad"], args["checkin"], args["checkout"], int(args["huespedes"]))
         if name == "enviar_fotos":
