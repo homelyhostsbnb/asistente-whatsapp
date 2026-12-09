@@ -20,6 +20,9 @@ Total: 42 anuncios en Airbnb, que en realidad son **5 propiedades** (varios anun
 **Edificio:** casona del siglo XVIII restaurada, con patios (Patio Morado, Patio Verde). Hay escaleras (avisar si viajan personas mayores o niños).
 
 **Horarios:** check-in desde 3:00 p.m. · check-out 11:00 a.m.
+**Guardado de maletas:** sí, entre reservaciones, con media hora de margen: desde las 11:30 a.m. (media hora después del check-out de las 11) y hasta las 2:30 p.m. (media hora antes del check-in de las 3). Para dejarlas se coordina con el equipo (avisar hora de llegada).
+**Cobijas y almohadas extra:** sí hay, pero el huésped las tiene que solicitar; el equipo se las lleva (avisar al equipo con el número de depto).
+**Código de la puerta principal:** NUNCA se da por WhatsApp. Se envía solo por mensaje de Airbnb justo a la llegada del huésped.
 **Acceso:** puerta principal con código general (lo envía el equipo; el asistente NO lo da). Cada departamento tiene caja de seguridad de llaves "entrando a tu derecha" con combinación propia que se envía por reservación (cambia; el asistente NO debe inventarla).
 También: Elena o Roberto pueden recibir en persona en horario laboral; código de puerta se envía el día de llegada a la 1 p.m.
 **Vigilancia 24/7:** módulo en el Patio Morado (foto: https://imgur.com/a/2RPUxQz). Sra. Ángeles atiende ahí (toallas extra, equipaje).
