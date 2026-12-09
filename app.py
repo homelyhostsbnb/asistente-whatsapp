@@ -40,6 +40,10 @@ STAFF = json.loads(os.environ.get("STAFF_NUMBERS", "{}"))
 HOSTS = set(json.loads(os.environ.get("HOST_NUMBERS", "[]")))
 TEMPLATE = os.environ.get("ESCALATION_TEMPLATE", "")
 BOT_ENABLED = os.environ.get("BOT_ENABLED", "1") == "1"
+# Modo piloto: el bot solo contesta a estos números (lista separada por comas). "*" = todos. Vacío = nadie.
+_pilot = os.environ.get("PILOT_NUMBERS", "").replace(" ", "")
+PILOT_ALL = _pilot == "*"
+PILOT = {n.lstrip("+") for n in _pilot.split(",") if n and n != "*"}
 DATA_DIR = Path(os.environ.get("DATA_DIR", "./data"))
 HUMAN_PAUSE_SECONDS = 2 * 3600  # si una persona contestó, el bot calla 2 horas
 HISTORY_TURNS = 20
@@ -238,7 +242,7 @@ def _handle_guest_message(con, wa_id, texto, msg_id, ts):
         return
     row = con.execute("SELECT propiedad, departamento, humano_ts FROM contactos WHERE wa_id=?", (wa_id,)).fetchone()
     humano_ts = row[2] if row else None
-    if not BOT_ENABLED:
+    if not BOT_ENABLED or not (PILOT_ALL or wa_id in PILOT):
         return
     if humano_ts and time.time() - humano_ts < HUMAN_PAUSE_SECONDS:
         log.info("Conversación %s atendida por una persona; el bot no responde", wa_id)
@@ -323,4 +327,4 @@ async def webhook(secret: str, request: Request, tasks: BackgroundTasks):
 
 @app.get("/")
 def health():
-    return {"ok": True, "modelo": MODEL, "bot_activo": BOT_ENABLED, "webhook": WEBHOOK_STATUS}
+    return {"ok": True, "modelo": MODEL, "bot_activo": BOT_ENABLED, "responde_a": "todos" if PILOT_ALL else f"{len(PILOT)} numeros de prueba", "webhook": WEBHOOK_STATUS}
