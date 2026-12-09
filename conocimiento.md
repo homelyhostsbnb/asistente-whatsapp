@@ -1,6 +1,8 @@
 # Base de conocimiento: propiedades de Cacho (Airbnb)
 
-**Marcas:** UVA Morada = hotel en Puebla Centro (Av. 7 Poniente 313). Depani = departamentos en CDMX (Paseo de la Reforma 369 / Río Guadalquivir 109). Aldea Villas = casas en Cancún (Robalo 14/15/16 y N23 Naranja).
+**Marcas:** UVA Morada = hotel en el Centro Histórico de Puebla. Depani = departamentos en CDMX, sobre Reforma junto al Ángel. Aldea Villas = casas en Cancún (Robalo 14/15/16 y N23 Naranja). Amira = departamento en Tulum (Amira 104).
+
+**SEGURIDAD:** en esta copia no hay direcciones exactas ni mapas. Nunca des calle, número ni ubicación exacta: el equipo la envía cuando se confirma el pago.
 
 Extraído de Airbnb el 9 dic 2026 (editor de anuncios + guía de llegada + 18 conversaciones recientes ya leídas).
 Uso: fuente para el asistente de WhatsApp. **Confidencial**: contiene contraseñas de wifi y códigos de acceso.
@@ -11,15 +13,14 @@ Total: 42 anuncios en Airbnb, que en realidad son **5 propiedades** (varios anun
 
 ## 1. UVA Morada, hotel (antes Casa Elena) (Puebla, Centro Histórico) — 26 anuncios / departamentos
 
-**Nombre:** el hotel se llama **UVA Morada** (Av. 7 Poniente 313, Puebla Centro). Antes se llamaba Casa Elena; si un huésped dice "Casa Elena" o "UVA Poniente", es el mismo lugar.
+**Nombre:** el hotel se llama **UVA Morada** (Centro Histórico de Puebla). Antes se llamaba Casa Elena; si un huésped dice "Casa Elena" o "UVA Poniente", es el mismo lugar.
 
-**Dirección:** Avenida 7 Poniente 313, Col. Centro, C.P. 72000, Puebla, Pue.
-**Mapa:** https://maps.app.goo.gl/DuypeASEw6pr6dDj9
+**Zona:** Centro Histórico de Puebla.
 **Referencia:** al lado del Parque Colosio, a 2 calles de la Catedral y el Zócalo.
 **Edificio:** casona del siglo XVIII restaurada, con patios (Patio Morado, Patio Verde). Hay escaleras (avisar si viajan personas mayores o niños).
 
 **Horarios:** check-in desde 3:00 p.m. · check-out 11:00 a.m.
-**Acceso:** puerta de la Av. 7 Poniente 313 con código general (en la plantilla actual: 1289). Cada departamento tiene caja de seguridad de llaves "entrando a tu derecha" con combinación propia que se envía por reservación (cambia; el asistente NO debe inventarla).
+**Acceso:** puerta principal con código general (lo envía el equipo; el asistente NO lo da). Cada departamento tiene caja de seguridad de llaves "entrando a tu derecha" con combinación propia que se envía por reservación (cambia; el asistente NO debe inventarla).
 También: Elena o Roberto pueden recibir en persona en horario laboral; código de puerta se envía el día de llegada a la 1 p.m.
 **Vigilancia 24/7:** módulo en el Patio Morado (foto: https://imgur.com/a/2RPUxQz). Sra. Ángeles atiende ahí (toallas extra, equipaje).
 **Equipo:** Elena (coanfitriona), Roberto, Mariana, María.
@@ -67,7 +68,7 @@ Amenidades comunes: agua caliente, wifi, TV, ropa de cama, toallas, shampoo, sec
 
 ## 2. Depani (departamentos en CDMX; en Airbnb "Mezzanine Reforma") — anuncios MZ, MZ. 1A, MZ. 1B (+ duplicados "bye")
 
-**Dirección / entrada:** Río Guadalquivir #109, Col. Cuauhtémoc, 06500 (a pasos del Ángel de la Independencia; el edificio da a Paseo de la Reforma 369).
+**Zona:** Col. Cuauhtémoc, CDMX, a pasos del Ángel de la Independencia, sobre Paseo de la Reforma.
 **Horarios:** check-in 4:00 p.m. a 9:00 p.m. · check-out 11:00 a.m.
 **Acceso:** teclado. Recepción en persona: es OBLIGATORIO avisar hora de llegada. Se registran en libro de visitas y reciben pulseras que deben portar toda la estancia. Enviar lista con nombres de todos los huéspedes.
 **Equipaje:** lunes a sábado de 11:30 a.m. a 3:30 p.m. (acceso con maletas por escaleras; avisar hora).
@@ -88,8 +89,7 @@ Amenidades comunes: agua caliente, wifi, TV, ropa de cama, toallas, shampoo, sec
 
 ## 3. Aldea Villas: Robalo 14, 15 y 16 (Cancún) — casas con alberca
 
-**Ubicación:** Calle Robalo 14 / 15 / 16, Supermanzana 3, 77500 Cancún. A 5 min de Zona Hotelera; supermercado cruzando la calle; parques y restaurantes cerca.
-Mapa R16: https://maps.app.goo.gl/aNitEcFzPE2Bt44h9
+**Zona:** Cancún centro, cerca de la Zona Hotelera. A 5 min de Zona Hotelera; supermercado cruzando la calle; parques y restaurantes cerca.
 **Horarios:** check-in 4:00 p.m. · check-out 11:00 a.m. Early check-in no garantizado (depende de limpieza); equipaje desde 11:30 a.m.
 **Acceso:** caja de llaves negra a la izquierda de la puerta de herrería negra (combinación por reservación; NO inventar). Bajar palanca negra izquierda. Cerrar la caja sin dejar la combinación visible. Cerrar la reja principal al entrar y salir.
 **Antes de llegar:** pedir nombres completos de todos los huéspedes y hora de llegada.
@@ -114,7 +114,7 @@ R16: 6 recámaras (la sexta tiene acceso directo a la alberca), regadera exterio
 
 ## 4. Aldea Villas: N23 Naranja (Cancún, Puerto Cancún) — casa familiar con alberca
 
-**Dirección:** Naranja 23, Supermanzana 2A, 77500 Cancún.
+**Zona:** Cancún, cerca de Puerto Cancún.
 **Horarios:** check-in 4:00 p.m. · check-out 11:00 a.m.
 **Capacidad:** 15 huéspedes, 8 espacios para dormir. **Wifi:** Naranja / Aldea2323
 **Estacionamiento:** 1 cajón en la cochera; autos extra en el parque frente a la casa (los vecinos también lo usan).
@@ -122,8 +122,8 @@ Mismo reglamento que Robalo (no fumar dentro, no fiestas, no visitas, ruido bajo
 
 ---
 
-## 5. Tulum Amira 104 (sin publicar)
-Amira District, Zona Hotelera Tulum, a 100 m de Papaya Playa. Mapa: https://maps.app.goo.gl/Eg6nrGdpNRipmAWv9
+## 5. Amira, Tulum (Amira 104, sin publicar)
+Amira District, Zona Hotelera Tulum, a 100 m de Papaya Playa.
 2 huéspedes, rooftop con alberca de cristal y vista al mar, gimnasio, elevador. Wifi: GigNet_Amira 104 / 1441amira. Check-in 3 p.m., check-out 11 a.m. Falta manual de la casa.
 
 ---
