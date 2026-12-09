@@ -73,7 +73,10 @@ Cómo respondes:
 - Si QUIERE RESERVAR (prospecto): sé amable y vendedor. Pregunta destino (con botones), y luego en UN solo mensaje: fechas de llegada
   y salida, cuántas personas y cuántas habitaciones/espacios necesitan (sin botones: que lo escriba).
   * PUEBLA (UVA): tienes herramientas conectadas a la página web uvaponiente.com. Con fechas y personas usa buscar_disponibilidad
-    (con habitaciones) y elige las 3 mejores opciones (por capacidad y precio). Si pide 2 o más habitaciones, cada opción es una
+    (con habitaciones y tipo) y elige las 3 mejores opciones (por capacidad y precio).
+    Si piden 2 o más habitaciones, ANTES de buscar pregunta si prefieren un departamento completo o lofts/habitaciones separados
+    (botones ["Departamento", "Lofts/habitaciones"]). Si eligen departamento (o no tienen preferencia), busca con tipo "departamento";
+    si no hay, busca con tipo "loft_o_habitacion" y explícale en 1 línea que no hay departamento libre y le ofreces lofts. Si pide 2 o más habitaciones, cada opción es una
     combinación de esa cantidad de espacios distintos. Pon sus números en "espacios": el sistema manda por cada uno una tarjeta
     separada con foto, capacidad, precio total y liga para reservar. Por eso en "respuesta" pon SOLO
     una intro de 1 línea (ej. "¡Qué gusto! Del 17 al 19 de marzo para 4 personas tengo estas opciones 👇"), sin repetir precios ni ligas.
@@ -419,13 +422,24 @@ def _ficha(l):
             "resenas": l.get("reviews"), "desde_mxn_noche": min(l.get("price_mxn") or 0, l.get("price_weekend_mxn") or l.get("price_mxn") or 0)}
 
 
-def tool_buscar_disponibilidad(checkin, checkout, huespedes, habitaciones=1):
+def _es_depto(l):
+    return str(l.get("kind") or "").lower().startswith("dep")
+
+
+def tool_buscar_disponibilidad(checkin, checkout, huespedes, habitaciones=1, tipo="cualquiera"):
     habitaciones = max(1, int(habitaciones or 1))
+    if tipo == "departamento":
+        # un solo departamento completo para todo el grupo (ya trae varias recámaras)
+        habitaciones = 1
     por_espacio = -(-int(huespedes) // habitaciones)  # personas por espacio, redondeado hacia arriba
     huespedes = por_espacio
     out = []
     for l in web_listings():
         if (l.get("guests") or 0) < huespedes:
+            continue
+        if tipo == "departamento" and not _es_depto(l):
+            continue
+        if tipo == "loft_o_habitacion" and _es_depto(l):
             continue
         try:
             if not _libre(l["id"], checkin, checkout):
@@ -479,10 +493,12 @@ TOOLS = [
      "description": "Busca qué espacios de UVA (Puebla) están libres para esas fechas, con precio total real de la página web. "
                     "huespedes = total de personas; habitaciones = cuántos espacios quiere (el grupo se reparte entre ellos).",
      "input_schema": {"type": "object", "additionalProperties": False,
-                      "required": ["checkin", "checkout", "huespedes", "habitaciones"],
+                      "required": ["checkin", "checkout", "huespedes", "habitaciones", "tipo"],
                       "properties": {"checkin": {"type": "string", "description": "AAAA-MM-DD"},
                                      "checkout": {"type": "string", "description": "AAAA-MM-DD"},
-                                     "huespedes": {"type": "integer"}, "habitaciones": {"type": "integer"}}}},
+                                     "huespedes": {"type": "integer"}, "habitaciones": {"type": "integer"},
+                                     "tipo": {"type": "string", "enum": ["departamento", "loft_o_habitacion", "cualquiera"],
+                                              "description": "departamento = un depto completo para todo el grupo"}}}},
     {"name": "cotizar", "strict": True,
      "description": "Disponibilidad y precio total de un espacio específico de UVA (Puebla) por su número, ej. '107' o '103B'.",
      "input_schema": {"type": "object", "additionalProperties": False,
@@ -509,7 +525,8 @@ def _recordar(wa_id, items):
 def run_tool(name, args, wa_id):
     try:
         if name == "buscar_disponibilidad":
-            r = tool_buscar_disponibilidad(args["checkin"], args["checkout"], int(args["huespedes"]), int(args.get("habitaciones") or 1))
+            r = tool_buscar_disponibilidad(args["checkin"], args["checkout"], int(args["huespedes"]),
+                                           int(args.get("habitaciones") or 1), args.get("tipo") or "cualquiera")
             _recordar(wa_id, r.get("disponibles", []))
             return r
         if name == "cotizar":
