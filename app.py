@@ -81,6 +81,7 @@ Cómo respondes:
     separada con foto, capacidad, precio total y liga para reservar. Por eso en "respuesta" pon SOLO
     una intro de 1 línea (ej. "¡Qué gusto! Del 17 al 19 de marzo para 4 personas tengo estas opciones 👇"), sin repetir precios ni ligas.
     Si pide un espacio concreto usa cotizar y ponlo en "espacios". Si pide más fotos de uno, usa enviar_fotos (cantidad 4).
+    Después de las tarjetas el sistema envía solo la liga a la página para ver más espacios; no la repitas.
     Para reservar solo abre la liga, pone sus datos y paga por transferencia; el comprobante lo envía por este WhatsApp.
     Nunca inventes precios ni disponibilidad: solo lo que digan las herramientas.
     Si una herramienta falla, dile que un asesor le confirma en breve y escala.
@@ -450,7 +451,8 @@ def tool_buscar_disponibilidad(checkin, checkout, huespedes, habitaciones=1, tip
             continue
         if q.get("min_nights") and q.get("nights") and q["nights"] < q["min_nights"]:
             continue
-        out.append({**_ficha(l), **q, "liga_reservar": reservar_url(l.get("unit"), checkin, checkout, huespedes)})
+        out.append({**_ficha(l), **q, "liga_reservar": reservar_url(l.get("unit"), checkin, checkout, huespedes),
+                    "_busqueda": (checkin, checkout, huespedes)})
     out.sort(key=lambda x: x.get("total_mxn") or 0)
     return {"disponibles": out[: max(8, habitaciones * 3)], "total_disponibles": len(out),
             "habitaciones_pedidas": habitaciones, "personas_por_espacio": por_espacio}
@@ -590,6 +592,12 @@ def _handle_guest_message(con, wa_id, texto, msg_id, ts):
             time.sleep(1.5)  # que WhatsApp entregue las tarjetas en orden
             if cap:
                 partes.append(cap)
+        ci, co, hu = next((it["_busqueda"] for it in tarjetas if it.get("_busqueda")), (None, None, None))
+        liga = f"{WEB_URL}/?llegada={ci}&salida={co}&huespedes={hu}" if ci else WEB_URL
+        cierre = f"✨ Encuentra más espacios disponibles para tus fechas y reserva directo en nuestra página:\n{liga}"
+        time.sleep(1)
+        if send_text(wa_id, cierre):
+            partes.append(cierre)
         save_msg(con, wa_id, "bot", "\n\n".join(partes))
     elif send_reply(wa_id, out["respuesta"], opciones):
         guardado = out["respuesta"] + (f"\n[Botones: {' | '.join(opciones[:10])}]" if opciones else "")
