@@ -34,8 +34,8 @@ log = logging.getLogger("asistente")
 
 MODEL = os.environ.get("MODEL", "claude-haiku-5-5")
 D360_URL = "https://waba-v2.360dialog.io/messages"
-D360_KEY = os.environ.get("D360_API_KEY", "")
-WEBHOOK_SECRET = os.environ.get("WEBHOOK_SECRET", "")
+D360_KEY = os.environ.get("D360_API_KEY", "").strip()
+WEBHOOK_SECRET = os.environ.get("WEBHOOK_SECRET", "").strip()
 STAFF = json.loads(os.environ.get("STAFF_NUMBERS", "{}"))
 HOSTS = set(json.loads(os.environ.get("HOST_NUMBERS", "[]")))
 TEMPLATE = os.environ.get("ESCALATION_TEMPLATE", "")
@@ -89,7 +89,7 @@ OUTPUT_SCHEMA = {
     "additionalProperties": False,
 }
 
-client = anthropic.Anthropic()
+client = anthropic.Anthropic(api_key=os.environ.get("ANTHROPIC_API_KEY", "").strip() or None)
 app = FastAPI()
 WEBHOOK_STATUS = "sin registrar"
 
@@ -113,7 +113,7 @@ def register_webhook():
             log.error("No se pudo registrar el webhook: %s %s", r.status_code, r.text)
     except Exception as e:  # noqa: BLE001
         WEBHOOK_STATUS = f"error {type(e).__name__}"
-        log.exception("No se pudo registrar el webhook")
+        log.error("No se pudo registrar el webhook: %s", type(e).__name__)
 
 
 # ---------- almacenamiento ----------
