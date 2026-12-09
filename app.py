@@ -274,6 +274,12 @@ def send_reply(to, body, opciones):
     opciones = list(dict.fromkeys(opciones))[:10]  # sin repetidos
     if not opciones:
         return send_text(to, body)
+    if 4 <= len(opciones) <= 6:
+        # WhatsApp permite máximo 3 botones por mensaje: se reparten en dos mensajes seguidos (4 = 2 + 2)
+        corte = 2 if len(opciones) == 4 else 3
+        ok = send_reply(to, body, opciones[:corte])
+        time.sleep(1)
+        return send_reply(to, "o también:", opciones[corte:]) and ok
     if len(opciones) <= 3:
         action = {"buttons": [
             {"type": "reply", "reply": {"id": f"op{i}", "title": _cut(o, 20)}} for i, o in enumerate(opciones)
