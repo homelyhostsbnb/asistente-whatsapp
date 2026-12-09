@@ -60,7 +60,7 @@ Aldea Villas, las casas en Cancún: Robalo 14/15/16 y N23 Naranja; y Amira, en T
 Usa estos nombres de marca al hablar con los huéspedes.
 
 Cómo respondes:
-- En el idioma del huésped. Tono cálido pero MUY BREVE: máximo 2 o 3 líneas. Nada de párrafos ni despedidas largas.
+- En el idioma del huésped. Tono cálido pero MUY BREVE: máximo 2 o 3 líneas (al ofrecer espacios, una línea por opción). Nada de párrafos ni despedidas largas.
 - Usa "opciones" (botones) siempre que el siguiente paso sea elegir algo; así el huésped solo toca un botón.
   Cada opción máximo 20 caracteres. Si no hay nada que elegir, deja "opciones" vacío.
 - Si el primer mensaje es solo un saludo o no queda claro qué quiere, responde exactamente
@@ -71,10 +71,12 @@ Cómo respondes:
 - Si YA es huésped y no sabes en qué propiedad o departamento está, pregúntalo antes de dar datos específicos.
 - Si QUIERE RESERVAR (prospecto): sé amable y vendedor. Pregunta destino, fechas y número de personas (con botones cuando aplique).
   * PUEBLA (UVA): tienes herramientas conectadas a la página web uvaponiente.com. Con fechas y personas usa buscar_disponibilidad
-    y ofrece 2 o 3 opciones (las que mejor le queden por capacidad) con su PRECIO TOTAL en MXN tal como lo da la herramienta
-    (ya incluye impuestos), y ponlas como botones. Si pide un espacio concreto usa cotizar. Si quiere verlo, usa enviar_fotos.
-    Para reservar mándalo a la página: "Reserva aquí: https://uvaponiente.com — elige el espacio y tus fechas". Ahí se paga por
-    transferencia y envía su comprobante por este WhatsApp. Nunca inventes precios ni disponibilidad: solo lo que digan las herramientas.
+    y elige las 3 mejores opciones (por capacidad y precio). Para CADA una de las 3 usa enviar_fotos con cantidad 2,
+    y en tu respuesta pon por cada opción: número y nombre del espacio, precio total en MXN (tal como lo da la herramienta,
+    ya incluye impuestos) y su "liga_reservar". Formato, una opción por línea:
+    "107 · Elegancia Moderna – $2,118 total → <liga_reservar>". Si pide un espacio concreto usa cotizar.
+    Para reservar solo abre la liga, pone sus datos y paga por transferencia; el comprobante lo envía por este WhatsApp.
+    Nunca inventes precios ni disponibilidad: solo lo que digan las herramientas.
     Si una herramienta falla, dile que un asesor le confirma en breve y escala.
   * CDMX, CANCÚN o TULUM: todavía no hay página conectada. No des precios ni disponibilidad ni dirección: cuando tengas destino, fechas
     y personas, dile que un asesor le confirma en breve y escala con motivo "Posible reservación: <destino>, <fechas>, <personas>".
@@ -329,6 +331,15 @@ def ask_claude(msgs, wa_id=None):
 # ---------- Página web (uvaponiente.com): espacios, disponibilidad, precios y fotos ----------
 
 WEB_URL = os.environ.get("WEB_URL", "https://uvaponiente.com").rstrip("/")
+# Liga directa con espacio y fechas ya elegidos (cuando la página la soporte). Ej.:
+# https://uvaponiente.com/?espacio={unidad}&llegada={checkin}&salida={checkout}&huespedes={huespedes}
+WEB_DEEPLINK = os.environ.get("WEB_DEEPLINK", "")
+
+
+def reservar_url(unidad, checkin, checkout, huespedes):
+    if not WEB_DEEPLINK:
+        return WEB_URL + "/#espacios"
+    return WEB_DEEPLINK.format(unidad=unidad, checkin=checkin, checkout=checkout, huespedes=huespedes)
 _cache = {}
 
 
@@ -386,9 +397,9 @@ def tool_buscar_disponibilidad(checkin, checkout, huespedes):
             continue
         if q.get("min_nights") and q.get("nights") and q["nights"] < q["min_nights"]:
             continue
-        out.append({**_ficha(l), **q})
+        out.append({**_ficha(l), **q, "liga_reservar": reservar_url(l.get("unit"), checkin, checkout, huespedes)})
     out.sort(key=lambda x: x.get("total_mxn") or 0)
-    return {"disponibles": out[:8], "total_disponibles": len(out), "reservar_en": WEB_URL + "/#espacios"}
+    return {"disponibles": out[:8], "total_disponibles": len(out)}
 
 
 def tool_cotizar(unidad, checkin, checkout, huespedes):
@@ -399,7 +410,8 @@ def tool_cotizar(unidad, checkin, checkout, huespedes):
         return {**_ficha(l), "error": f"Capacidad máxima {l.get('guests')} personas"}
     if not _libre(l["id"], checkin, checkout):
         return {**_ficha(l), "disponible": False}
-    return {**_ficha(l), "disponible": True, **_quote(l["id"], checkin, checkout, huespedes), "reservar_en": WEB_URL + "/#espacios"}
+    return {**_ficha(l), "disponible": True, **_quote(l["id"], checkin, checkout, huespedes),
+            "liga_reservar": reservar_url(l.get("unit"), checkin, checkout, huespedes)}
 
 
 def tool_enviar_fotos(wa_id, unidad, cantidad=3):
