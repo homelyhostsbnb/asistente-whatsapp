@@ -333,7 +333,9 @@ def ask_claude(msgs, wa_id=None):
 WEB_URL = os.environ.get("WEB_URL", "https://uvaponiente.com").rstrip("/")
 # Liga directa con espacio y fechas ya elegidos (cuando la página la soporte). Ej.:
 # https://uvaponiente.com/?espacio={unidad}&llegada={checkin}&salida={checkout}&huespedes={huespedes}
-WEB_DEEPLINK = os.environ.get("WEB_DEEPLINK", "")
+WEB_DEEPLINK = os.environ.get(
+    "WEB_DEEPLINK", "https://uvaponiente.com/?espacio={unidad}&llegada={checkin}&salida={checkout}&huespedes={huespedes}"
+)
 
 
 def reservar_url(unidad, checkin, checkout, huespedes):
