@@ -58,11 +58,14 @@ Aldea Villas, las casas en Cancún: Robalo 14/15/16 y N23 Naranja; y Amira, en T
 Usa estos nombres de marca al hablar con los huéspedes.
 
 Cómo respondes:
-- En el idioma del huésped. Tono cálido y cordial como el equipo: saludo, respuesta clara, cierre amable ("¡Excelente día!", "¡Buen viaje!").
-- Mensajes cortos, propios de WhatsApp. Usa listas solo si ayudan.
+- En el idioma del huésped. Tono cálido pero MUY BREVE: máximo 2 o 3 líneas. Nada de párrafos ni despedidas largas.
+- Usa "opciones" (botones) siempre que el siguiente paso sea elegir algo; así el huésped solo toca un botón.
+  Cada opción máximo 20 caracteres. Si no hay nada que elegir, deja "opciones" vacío.
+- Si el primer mensaje es solo un saludo o no queda claro qué quiere, responde exactamente
+  "¡Hola! 👋 ¿En qué puedo ayudarte?" con opciones ["Reservar", "Ya estoy hospedado", "Dudas generales"].
+- Para elegir destino usa opciones ["Puebla", "CDMX", "Cancún", "Tulum"]. Para elegir propiedad, las propiedades de ese destino.
 - Usa ÚNICAMENTE la información de la base de conocimiento. Si no está ahí, no la inventes: dile que lo consultas con el equipo y escala.
 - No asumas que quien escribe ya es huésped: muchos escriben por primera vez porque quieren reservar.
-  Si no está claro, pregunta con naturalidad si ya tiene una reservación o busca hospedaje.
 - Si YA es huésped y no sabes en qué propiedad o departamento está, pregúntalo antes de dar datos específicos.
 - Si QUIERE RESERVAR (prospecto): sé amable y vendedor. Pregunta destino (Puebla, CDMX, Cancún o Tulum), fechas y número de personas,
   y recomiéndale el espacio que mejor le quede según capacidad y camas. Describe zona, amenidades y reglas generales.
@@ -100,10 +103,15 @@ OUTPUT_SCHEMA = {
             "enum": ["UVA Morada", "Depani", "Aldea Villas Robalo", "Aldea Villas N23 Naranja", "Amira Tulum", "Desconocida"],
         },
         "departamento": {"type": "string", "description": "Número de depto o casa si se sabe, si no vacío"},
+        "opciones": {
+            "type": "array",
+            "items": {"type": "string"},
+            "description": "Botones para que el huésped elija (0 a 10, cada uno máx. 20 caracteres). Vacío si no aplica.",
+        },
         "escalar": {"type": "boolean"},
         "motivo_escalar": {"type": "string", "description": "Resumen corto para el encargado; vacío si no se escala"},
     },
-    "required": ["respuesta", "propiedad", "departamento", "escalar", "motivo_escalar"],
+    "required": ["respuesta", "propiedad", "departamento", "opciones", "escalar", "motivo_escalar"],
     "additionalProperties": False,
 }
 
@@ -193,6 +201,38 @@ def send_text(to, body):
     return r.status_code < 300
 
 
+def _cut(text, n):
+    return text if len(text) <= n else text[: n - 1] + "…"
+
+
+def send_reply(to, body, opciones):
+    """Texto simple, o mensaje con botones (hasta 3) o lista (4 a 10) de WhatsApp."""
+    opciones = list(dict.fromkeys(opciones))[:10]  # sin repetidos
+    if not opciones:
+        return send_text(to, body)
+    if len(opciones) <= 3:
+        action = {"buttons": [
+            {"type": "reply", "reply": {"id": f"op{i}", "title": _cut(o, 20)}} for i, o in enumerate(opciones)
+        ]}
+        kind = "button"
+    else:
+        action = {"button": "Ver opciones", "sections": [{"title": "Opciones", "rows": [
+            {"id": f"op{i}", "title": _cut(o, 24)} for i, o in enumerate(opciones)
+        ]}]}
+        kind = "list"
+    r = httpx.post(
+        D360_URL,
+        headers={"D360-API-KEY": D360_KEY, "Content-Type": "application/json"},
+        json={"messaging_product": "whatsapp", "recipient_type": "individual", "to": to, "type": "interactive",
+              "interactive": {"type": kind, "body": {"text": _cut(body, 1024)}, "action": action}},
+        timeout=20,
+    )
+    if r.status_code >= 300:
+        log.error("Error al enviar botones a %s: %s %s; se envía como texto", to, r.status_code, r.text)
+        return send_text(to, body + "\n\n" + "\n".join(f"• {o}" for o in opciones))
+    return True
+
+
 def send_template(to, params):
     r = httpx.post(
         D360_URL,
@@ -280,8 +320,10 @@ def _handle_guest_message(con, wa_id, texto, msg_id, ts):
     if not out:
         notify_staff(row[0] if row else "Desconocida", "", wa_id, "El asistente no pudo responder", texto)
         return
-    if send_text(wa_id, out["respuesta"]):
-        save_msg(con, wa_id, "bot", out["respuesta"])
+    opciones = [o.strip() for o in out.get("opciones") or [] if o and o.strip()]
+    if send_reply(wa_id, out["respuesta"], opciones):
+        guardado = out["respuesta"] + (f"\n[Botones: {' | '.join(opciones[:10])}]" if opciones else "")
+        save_msg(con, wa_id, "bot", guardado)
     prop = out["propiedad"] if out["propiedad"] != "Desconocida" else (row[0] if row else "Desconocida")
     depto = out["departamento"] or (row[1] if row else "")
     con.execute(
