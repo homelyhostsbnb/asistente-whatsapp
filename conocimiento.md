@@ -1,6 +1,6 @@
 # Base de conocimiento: propiedades de Cacho (Airbnb)
 
-**Marcas:** UVA Morada = hotel en el Centro Histórico de Puebla. Depani = departamentos en CDMX, sobre Reforma junto al Ángel. Aldea Villas = casas en Cancún (Robalo 14/15/16 y N23 Naranja). Amira = departamento en Tulum (Amira 104).
+**Marcas:** UVA Poniente = hotel en el Centro Histórico de Puebla. Depani = departamentos en CDMX, sobre Reforma junto al Ángel. Aldea Villas = casas en Cancún (Robalo 14/15/16 y N23 Naranja). Amira = departamento en Tulum (Amira 104).
 
 **SEGURIDAD:** en esta copia no hay direcciones exactas ni mapas. Nunca des calle, número ni ubicación exacta: el equipo la envía cuando se confirma el pago.
 
@@ -11,9 +11,9 @@ Total: 42 anuncios en Airbnb, que en realidad son **5 propiedades** (varios anun
 
 ---
 
-## 1. UVA Morada, hotel (antes Casa Elena) (Puebla, Centro Histórico) — 26 anuncios / departamentos
+## 1. UVA Poniente, hotel (antes Casa Elena) (Puebla, Centro Histórico) — 26 anuncios / departamentos
 
-**Nombre:** el hotel se llama **UVA Morada** (Centro Histórico de Puebla). Antes se llamaba Casa Elena; si un huésped dice "Casa Elena" o "UVA Poniente", es el mismo lugar.
+**Nombre:** el hotel se llama **UVA Poniente** (Centro Histórico de Puebla). Antes se llamaba Casa Elena; si un huésped dice "Casa Elena", es el mismo lugar.
 
 **Zona:** Centro Histórico de Puebla.
 **Referencia:** al lado del Parque Colosio, a 2 calles de la Catedral y el Zócalo.
@@ -138,7 +138,7 @@ Amira District, Zona Hotelera Tulum, a 100 m de Papaya Playa.
 7. Grupos grandes: lista de nombres y hora de llegada.
 
 ## Cómo responde el equipo (tono a imitar)
-Cálido y formal, con mayúsculas para resaltar (CHECK IN, LIMPIEZA, REGLAMENTO), listas numeradas, cierres como "¡Buen viaje!", "Excelente día!!!", "Será un placer recibirlos", "Considera a UVA Morada como tu nuevo hogar" (antes decía Casa Elena). Mensajes programados: bienvenida con instrucciones, día de llegada (código y número de depto), revisión post llegada ("¿Cómo encontraste el AIRBNB?"), despedida.
+Cálido y formal, con mayúsculas para resaltar (CHECK IN, LIMPIEZA, REGLAMENTO), listas numeradas, cierres como "¡Buen viaje!", "Excelente día!!!", "Será un placer recibirlos", "Considera a UVA Poniente como tu nuevo hogar" (antes decía Casa Elena). Mensajes programados: bienvenida con instrucciones, día de llegada (código y número de depto), revisión post llegada ("¿Cómo encontraste el AIRBNB?"), despedida.
 
 ## Para escalar siempre a una persona
 Códigos de caja de llaves, cambios de reservación o reembolsos, quejas o desperfectos, huéspedes o visitas extra, early check-in, emergencias.

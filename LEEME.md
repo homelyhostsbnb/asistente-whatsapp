@@ -23,7 +23,7 @@ Servidor pequeño (Python) que conecta el WhatsApp Business de Homely Hosts (360
 | `HUMAN_PAUSE_MINUTES` | Minutos que el bot se calla si alguien del equipo escribe desde la app. `0` (por defecto) = siempre contesta |
 | `PILOT_NUMBERS` | Números a los que el bot contesta, separados por comas (ej. `5219981234567`). `*` = todos. Vacío = nadie |
 | `WEBHOOK_SECRET` | Render la genera sola; va al final de la URL del webhook |
-| `STAFF_NUMBERS` | Encargados por propiedad, ej. `{"UVA Morada":"5212221234567","Mezzanine Reforma":"5215512345678","Robalo":"5219981234567","N23 Naranja":"5219981234567","Tulum Amira":"...","default":"..."}` (sin +, con 521 o 52) |
+| `STAFF_NUMBERS` | Encargados por propiedad, ej. `{"UVA Poniente":"5212221234567","Mezzanine Reforma":"5215512345678","Robalo":"5219981234567","N23 Naranja":"5219981234567","Tulum Amira":"...","default":"..."}` (sin +, con 521 o 52) |
 | `HOST_NUMBERS` | Anfitrionas cuyos mensajes son retroalimentación, ej. `["5212221111111","5215522222222"]` |
 | `ESCALATION_TEMPLATE` | (Opcional) nombre de la plantilla aprobada para avisos fuera de la ventana de 24 h |
 | `BOT_ENABLED` | `0` para pausar respuestas automáticas |

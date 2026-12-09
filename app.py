@@ -8,7 +8,7 @@ Variables de entorno:
   ANTHROPIC_API_KEY   clave de la API de Claude
   D360_API_KEY        API key del número en 360dialog
   WEBHOOK_SECRET      texto secreto que va en la URL del webhook
-  STAFF_NUMBERS       JSON {"UVA Morada": "5215512345678", ...} encargado por propiedad
+  STAFF_NUMBERS       JSON {"UVA Poniente": "5215512345678", ...} encargado por propiedad
   HOST_NUMBERS        JSON ["5215511111111", ...] anfitrionas (María, Jessica, Elena):
                       sus mensajes son retroalimentación, no huéspedes
   ESCALATION_TEMPLATE nombre de la plantilla aprobada para avisos (opcional)
@@ -54,7 +54,7 @@ AUTO_REPLY_WINDOW = 15  # segundos
 KNOWLEDGE = (Path(__file__).parent / "conocimiento.md").read_text(encoding="utf-8")
 
 SYSTEM = f"""Eres el asistente virtual de WhatsApp de Homely Hosts, que administra alojamientos en México:
-UVA Morada, hotel en el Centro Histórico de Puebla (antes Casa Elena; si dicen "Casa Elena" o "UVA Poniente" es el mismo lugar);
+UVA Poniente, hotel en el Centro Histórico de Puebla (antes Casa Elena; si dicen "Casa Elena" es el mismo lugar);
 Depani, departamentos en CDMX sobre Reforma (en Airbnb aparece como "Mezzanine Reforma");
 Aldea Villas, las casas en Cancún: Robalo 14/15/16 y N23 Naranja; y Amira, en Tulum.
 Usa estos nombres de marca al hablar con los huéspedes.
@@ -109,7 +109,7 @@ OUTPUT_SCHEMA = {
         "respuesta": {"type": "string", "description": "Mensaje para el huésped"},
         "propiedad": {
             "type": "string",
-            "enum": ["UVA Morada", "Depani", "Aldea Villas Robalo", "Aldea Villas N23 Naranja", "Amira Tulum", "Desconocida"],
+            "enum": ["UVA Poniente", "Depani", "Aldea Villas Robalo", "Aldea Villas N23 Naranja", "Amira Tulum", "Desconocida"],
         },
         "departamento": {"type": "string", "description": "Número de depto o casa si se sabe, si no vacío"},
         "opciones": {
