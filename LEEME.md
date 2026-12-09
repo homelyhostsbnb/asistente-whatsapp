@@ -22,6 +22,8 @@ Servidor pequeño (Python) que conecta el WhatsApp Business de Homely Hosts (360
 | `D360_API_KEY` | API key del número en 360dialog |
 | `STAFF_NUMBERS` (formato) | JSON: propiedad → número o lista de números. Ej. `{"UVA Poniente": ["5212221234567", "5212227654321"], "default": ["5219981234567"]}` |
 | `ESCALATION_TEMPLATE` | Plantilla de aviso al equipo (por defecto `aviso_equipo`; el servidor la crea sola en 360dialog y se usa cuando Meta la aprueba) |
+| `GMAIL_USER` / `GMAIL_APP_PASSWORD` | Gmail donde llegan los avisos de Airbnb y su contraseña de aplicación. Activa la revisión de mensajes urgentes de Airbnb (solo lectura, no marca como leído) |
+| `HOST_NAMES` | Nombres del equipo (sus mensajes en Airbnb no generan avisos) |
 | `HUMAN_PAUSE_MINUTES` | Minutos que el bot se calla si alguien del equipo escribe desde la app. `0` (por defecto) = siempre contesta |
 | `WEB_DEEPLINK` | Liga directa de la página con espacio y fechas, ej. `https://uvaponiente.com/?espacio={unidad}&llegada={checkin}&salida={checkout}&huespedes={huespedes}`. Vacío = página principal |
 | `PILOT_NUMBERS` | Números a los que el bot contesta, separados por comas (ej. `5219981234567`). `*` = todos. Vacío = nadie |

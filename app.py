@@ -184,6 +184,8 @@ def db():
     con.execute("CREATE TABLE IF NOT EXISTS contactos (wa_id TEXT PRIMARY KEY, propiedad TEXT, departamento TEXT, humano_ts REAL)")
     con.execute("CREATE TABLE IF NOT EXISTS retro (id INTEGER PRIMARY KEY, wa_id TEXT, texto TEXT, ts REAL)")
     con.execute("CREATE TABLE IF NOT EXISTS crudo (id INTEGER PRIMARY KEY, tipo TEXT, payload TEXT, ts REAL)")
+    con.execute("CREATE TABLE IF NOT EXISTS estado (clave TEXT PRIMARY KEY, valor TEXT)")
+    con.execute("CREATE TABLE IF NOT EXISTS airbnb_correos (uid INTEGER, asunto TEXT, urgente INTEGER, resumen TEXT, ts REAL)")
     return con
 
 
@@ -309,7 +311,7 @@ def send_reply(to, body, opciones):
     return True
 
 
-def send_template(to, params):
+def send_template(to, params, name=None):
     r = httpx.post(
         D360_URL,
         headers={"D360-API-KEY": D360_KEY, "Content-Type": "application/json"},
@@ -318,7 +320,7 @@ def send_template(to, params):
             "to": to,
             "type": "template",
             "template": {
-                "name": TEMPLATE,
+                "name": name or TEMPLATE,
                 "language": {"code": "es_MX"},
                 "components": [{"type": "body", "parameters": [{"type": "text", "text": p[:1000]} for p in params]}],
             },
@@ -333,43 +335,53 @@ def send_template(to, params):
 TEMPLATE_BODY = ("🔔 Aviso del asistente de WhatsApp: un huésped necesita atención.\n"
                  "Lugar: {{1}}\nWhatsApp del huésped: {{2}}\nMotivo: {{3}}\nSu último mensaje: {{4}}\n"
                  "Por favor contáctalo en cuanto puedas.")
-TEMPLATE_STATUS = {"estado": "sin revisar", "ts": 0}
+AIRBNB_TEMPLATE = os.environ.get("AIRBNB_TEMPLATE", "aviso_airbnb").strip()
+AIRBNB_TEMPLATE_BODY = ("🚨 Mensaje urgente en Airbnb.\nHuésped: {{1}}\nLugar: {{2}}\nQué pasa: {{3}}\n"
+                        "Respuesta sugerida: {{4}}\nAbrir la conversación: {{5}}\nPor favor atiéndelo en Airbnb.")
+TEMPLATE_DEFS = {
+    TEMPLATE: (TEMPLATE_BODY, ["UVA Poniente 107", "+5215512345678", "Pide cobijas extra", "Hola, ¿me pueden traer más cobijas?"]),
+    AIRBNB_TEMPLATE: (AIRBNB_TEMPLATE_BODY, ["Ana López", "UVA Poniente 107", "No puede abrir la caja de llaves y ya está afuera",
+                                             "¡Hola Ana! Ya avisamos al equipo, en unos minutos te ayudamos.",
+                                             "https://www.airbnb.mx/hosting/messages"]),
+}
+TEMPLATE_STATUS = {}  # nombre -> {"estado", "ts"}
 
 
 def _templates_url():
     return "https://waba-v2.360dialog.io/v1/configs/templates"
 
 
-def template_status(refresh=False):
-    """Estado de la plantilla de aviso en Meta (APPROVED, PENDING, REJECTED...). Se revisa como máximo cada 10 min."""
-    if not TEMPLATE or not D360_KEY:
+def template_status(name=None, refresh=False):
+    """Estado de una plantilla en Meta (APPROVED, PENDING, REJECTED...). Se revisa como máximo cada 10 min."""
+    name = name or TEMPLATE
+    if not name or not D360_KEY:
         return "sin plantilla"
-    if refresh or time.time() - TEMPLATE_STATUS["ts"] > 600:
+    st = TEMPLATE_STATUS.setdefault(name, {"estado": "sin revisar", "ts": 0})
+    if refresh or time.time() - st["ts"] > 600:
         try:
             r = httpx.get(_templates_url(), headers={"D360-API-KEY": D360_KEY}, timeout=20)
-            items = [t for t in r.json().get("waba_templates", []) if t.get("name") == TEMPLATE]
-            TEMPLATE_STATUS["estado"] = (items[0].get("status") or "?").upper() if items else "NO EXISTE"
+            items = [t for t in r.json().get("waba_templates", []) if t.get("name") == name]
+            st["estado"] = (items[0].get("status") or "?").upper() if items else "NO EXISTE"
         except Exception as e:  # noqa: BLE001
-            TEMPLATE_STATUS["estado"] = f"error {type(e).__name__}"
-        TEMPLATE_STATUS["ts"] = time.time()
-    return TEMPLATE_STATUS["estado"]
+            st["estado"] = f"error {type(e).__name__}"
+        st["ts"] = time.time()
+    return st["estado"]
 
 
 def ensure_template():
-    """Crea la plantilla de aviso al equipo en 360dialog/Meta si no existe (Meta la revisa en minutos u horas)."""
-    if template_status(refresh=True) != "NO EXISTE":
-        return
-    body = {"name": TEMPLATE, "category": "UTILITY", "language": "es_MX",
-            "components": [{"type": "BODY", "text": TEMPLATE_BODY,
-                            "example": {"body_text": [["UVA Poniente 107", "+5215512345678", "Pide cobijas extra",
-                                                       "Hola, ¿me pueden traer más cobijas?"]]}}]}
-    try:
-        r = httpx.post(_templates_url(), headers={"D360-API-KEY": D360_KEY, "Content-Type": "application/json"},
-                       json=body, timeout=20)
-        log.info("Plantilla %s enviada a revisión: %s %s", TEMPLATE, r.status_code, r.text[:300])
-    except Exception as e:  # noqa: BLE001
-        log.error("No se pudo crear la plantilla: %s", type(e).__name__)
-    template_status(refresh=True)
+    """Crea en 360dialog/Meta las plantillas de aviso que no existan (Meta las revisa en minutos u horas)."""
+    for name, (text, example) in TEMPLATE_DEFS.items():
+        if not name or template_status(name, refresh=True) != "NO EXISTE":
+            continue
+        body = {"name": name, "category": "UTILITY", "language": "es_MX",
+                "components": [{"type": "BODY", "text": text, "example": {"body_text": [example]}}]}
+        try:
+            r = httpx.post(_templates_url(), headers={"D360-API-KEY": D360_KEY, "Content-Type": "application/json"},
+                           json=body, timeout=20)
+            log.info("Plantilla %s enviada a revisión: %s %s", name, r.status_code, r.text[:300])
+        except Exception as e:  # noqa: BLE001
+            log.error("No se pudo crear la plantilla %s: %s", name, type(e).__name__)
+        template_status(name, refresh=True)
 
 
 def _param(t):
@@ -389,7 +401,7 @@ def notify_staff(propiedad, departamento, guest, motivo, ultimo_msg):
         return
     lugar = f"{propiedad} {departamento}".strip()
     texto = f"🔔 Huésped necesita atención\n{lugar}\nWhatsApp: +{guest}\nMotivo: {motivo}\nÚltimo mensaje: {ultimo_msg}"
-    aprobada = template_status() == "APPROVED"
+    aprobada = template_status(TEMPLATE) == "APPROVED"
     for to in nums:
         # Fuera de la ventana de 24 h solo llega una plantilla aprobada; si no, se intenta como texto.
         if aprobada and send_template(to, [_param(lugar), _param(f"+{guest}"), _param(motivo), _param(ultimo_msg)]):
@@ -750,7 +762,173 @@ async def webhook(secret: str, request: Request, tasks: BackgroundTasks):
     return {"ok": True}
 
 
+
+# ---------- Airbnb vía Gmail: detectar mensajes urgentes y avisar al equipo ----------
+# No se conecta a Airbnb: lee (sin marcar como leídos) los correos de aviso que Airbnb manda al Gmail,
+# los clasifica con Claude y solo los urgentes se avisan por WhatsApp a los encargados de esa propiedad.
+
+GMAIL_USER = os.environ.get("GMAIL_USER", "").strip()
+GMAIL_APP_PASSWORD = os.environ.get("GMAIL_APP_PASSWORD", "").replace(" ", "").strip()
+GMAIL_POLL_SECONDS = int(os.environ.get("GMAIL_POLL_SECONDS", "60"))
+HOST_NAMES = [n.strip().lower() for n in os.environ.get("HOST_NAMES", "Elena,María,Maria,Jessica,Yessica,Mariana,Roberto,Alberto,Ricardo").split(",") if n.strip()]
+GMAIL_STATUS = "sin configurar" if not (GMAIL_USER and GMAIL_APP_PASSWORD) else "iniciando"
+AIRBNB_LINK_RE = re.compile(r"https://(?:www\.)?airbnb\.[a-z.]+/(?:hosting/(?:messages|inbox|thread)[^\s\"'<>]*|messaging/[^\s\"'<>]*|z/q/[^\s\"'<>]*)", re.I)
+
+AIRBNB_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "es_mensaje_de_huesped": {"type": "boolean", "description": "true si el correo es un mensaje nuevo escrito por un huésped (no reseña, pago, promoción, etc.)"},
+        "escrito_por_anfitrion": {"type": "boolean", "description": "true si el mensaje lo escribió alguien del equipo/anfitriona y no el huésped"},
+        "huesped": {"type": "string"},
+        "propiedad": {"type": "string", "enum": ["UVA Poniente", "Depani", "Aldea Villas Robalo", "Aldea Villas N23 Naranja", "Amira Tulum", "Desconocida"]},
+        "departamento": {"type": "string"},
+        "urgente": {"type": "boolean"},
+        "que_pasa": {"type": "string", "description": "Resumen de 1 línea para el equipo"},
+        "respuesta_sugerida": {"type": "string", "description": "Borrador breve y cálido para que el equipo lo pegue en Airbnb"},
+    },
+    "required": ["es_mensaje_de_huesped", "escrito_por_anfitrion", "huesped", "propiedad", "departamento", "urgente", "que_pasa", "respuesta_sugerida"],
+    "additionalProperties": False,
+}
+
+AIRBNB_SYSTEM = """Clasificas correos de aviso de Airbnb de Homely Hosts. Propiedades: UVA Poniente (antes Casa Elena; Puebla, deptos 101-208),
+Depani (CDMX; en Airbnb "Mezzanine Reforma", MZ, MZ 1A, MZ 1B), Aldea Villas Robalo (Cancún, Robalo 14/15/16, R14/R15/R16),
+Aldea Villas N23 Naranja (Cancún), Amira Tulum. Deduce propiedad y depto del nombre del anuncio.
+Anfitrionas/equipo: """ + ", ".join(HOST_NAMES) + """. Si el mensaje es de ellas, escrito_por_anfitrion = true.
+
+URGENTE = necesita que una persona actúe pronto:
+- No puede entrar, no funciona el código, caja de llaves, está afuera esperando, llegada hoy con problema.
+- Algo descompuesto o no funciona (agua, luz, gas, baño, wifi caído, A/C, cerradura), fuga, plaga, limpieza mal.
+- Emergencia, seguridad, salud, ruido grave, vecinos, policía.
+- Queja fuerte, enojo, amenaza de mala reseña, pide reembolso o cancelar.
+- Pide algo físico ya (cobijas, toallas, papel) o guardado de maletas hoy.
+NO urgente: preguntas generales, agradecimientos, confirmaciones, dudas de reservas futuras, avisos automáticos, reseñas, pagos.
+La respuesta sugerida: breve, cálida, en el idioma del huésped, sin dar códigos ni dirección exacta. Responde en el JSON indicado."""
+
+
+def _email_text(msg):
+    import email.header
+    subj = str(email.header.make_header(email.header.decode_header(msg.get("Subject", ""))))
+    plain, html = "", ""
+    for part in msg.walk():
+        ct = part.get_content_type()
+        if part.get_content_maintype() == "multipart":
+            continue
+        try:
+            payload = part.get_payload(decode=True) or b""
+            text = payload.decode(part.get_content_charset() or "utf-8", errors="replace")
+        except Exception:  # noqa: BLE001
+            continue
+        if ct == "text/plain" and not plain:
+            plain = text
+        elif ct == "text/html" and not html:
+            html = text
+    raw = plain or html
+    links = AIRBNB_LINK_RE.findall(raw + " " + html)
+    if not plain and html:
+        raw = re.sub(r"<(script|style)[^>]*>.*?</\1>", " ", html, flags=re.S | re.I)
+        raw = re.sub(r"<[^>]+>", " ", raw)
+    import html as _h
+    raw = re.sub(r"[ \t\r\f\v]+", " ", _h.unescape(raw))
+    raw = re.sub(r"\n\s*\n+", "\n", raw).strip()
+    return subj, raw[:6000], (links[0] if links else "https://www.airbnb.mx/hosting/messages")
+
+
+def classify_airbnb(subject, body):
+    resp = client.messages.create(
+        model=MODEL, max_tokens=800,
+        system=[{"type": "text", "text": AIRBNB_SYSTEM, "cache_control": {"type": "ephemeral"}}],
+        messages=[{"role": "user", "content": f"Asunto: {subject}\n\n{body}"}],
+        output_config={"effort": "low", "format": {"type": "json_schema", "schema": AIRBNB_SCHEMA}},
+    )
+    if resp.stop_reason == "refusal":
+        return None
+    return json.loads(next((b.text for b in resp.content if b.type == "text"), "{}"))
+
+
+def notify_airbnb(r, link):
+    nums = staff_for(r["propiedad"]) if r["propiedad"] != "Desconocida" else (staff_for("default") or [])
+    if r["propiedad"] == "Desconocida":
+        # sin propiedad clara avisa a todos los encargados (sin repetir)
+        nums = list(dict.fromkeys(n for k in STAFF for n in staff_for(k)))
+    lugar = f"{r['propiedad']} {r['departamento']}".strip()
+    texto = (f"🚨 Mensaje urgente en Airbnb\nHuésped: {r['huesped']}\nLugar: {lugar}\nQué pasa: {r['que_pasa']}\n"
+             f"Respuesta sugerida: {r['respuesta_sugerida']}\nAbrir: {link}")
+    aprobada = template_status(AIRBNB_TEMPLATE) == "APPROVED"
+    for to in nums:
+        if aprobada and send_template(to, [_param(r["huesped"]), _param(lugar), _param(r["que_pasa"]),
+                                           _param(r["respuesta_sugerida"]), _param(link)], AIRBNB_TEMPLATE):
+            continue
+        send_text(to, texto)
+
+
+def gmail_check_once():
+    import email
+    import imaplib
+    global GMAIL_STATUS
+    m = imaplib.IMAP4_SSL("imap.gmail.com", timeout=60)
+    try:
+        m.login(GMAIL_USER, GMAIL_APP_PASSWORD)
+        m.select("INBOX", readonly=True)  # solo lectura: no marca nada como leído
+        with closing(db()) as con:
+            row = con.execute("SELECT valor FROM estado WHERE clave='gmail_uid'").fetchone()
+            typ, data = m.uid("search", None, '(FROM "airbnb")')
+            uids = [int(u) for u in (data[0] or b"").split()]
+            if row is None:
+                # primera vez: empezar desde ahora, sin procesar correos viejos
+                ultimo = max(uids) if uids else 0
+                con.execute("INSERT OR REPLACE INTO estado (clave, valor) VALUES ('gmail_uid', ?)", (str(ultimo),))
+                con.commit()
+                GMAIL_STATUS = f"conectado ({len(uids)} correos de Airbnb previos ignorados)"
+                return
+            ultimo = int(row[0])
+            nuevos = [u for u in uids if u > ultimo][:50]
+            urgentes = 0
+            for uid in nuevos:
+                typ, msgdata = m.uid("fetch", str(uid), "(BODY.PEEK[])")
+                raw = next((x[1] for x in msgdata if isinstance(x, tuple)), b"")
+                subject, body, link = _email_text(email.message_from_bytes(raw))
+                try:
+                    r = classify_airbnb(subject, body)
+                except Exception:  # noqa: BLE001
+                    log.exception("Error clasificando correo de Airbnb")
+                    r = None
+                es_urgente = bool(r and r["es_mensaje_de_huesped"] and not r["escrito_por_anfitrion"] and r["urgente"])
+                con.execute("INSERT INTO airbnb_correos (uid, asunto, urgente, resumen, ts) VALUES (?,?,?,?,?)",
+                            (uid, subject[:200], int(es_urgente), (r or {}).get("que_pasa", ""), time.time()))
+                if es_urgente:
+                    urgentes += 1
+                    log.info("Airbnb urgente: %s | %s", subject[:80], r["que_pasa"])
+                    notify_airbnb(r, link)
+                con.execute("UPDATE estado SET valor=? WHERE clave='gmail_uid'", (str(uid),))
+                con.commit()
+            GMAIL_STATUS = f"conectado · última revisión {datetime.now(ZoneInfo('America/Cancun')):%H:%M} · {len(nuevos)} nuevos, {urgentes} urgentes"
+    finally:
+        try:
+            m.logout()
+        except Exception:  # noqa: BLE001
+            pass
+
+
+def gmail_loop():
+    global GMAIL_STATUS
+    while True:
+        try:
+            gmail_check_once()
+        except Exception as e:  # noqa: BLE001
+            GMAIL_STATUS = f"error {type(e).__name__}: {str(e)[:120]}"
+            log.error("Gmail: %s", GMAIL_STATUS)
+        time.sleep(GMAIL_POLL_SECONDS)
+
+
+@app.on_event("startup")
+def start_gmail():
+    if GMAIL_USER and GMAIL_APP_PASSWORD:
+        import threading
+        threading.Thread(target=gmail_loop, daemon=True).start()
+
+
 @app.get("/")
 def health():
-    return {"ok": True, "modelo": MODEL, "bot_activo": BOT_ENABLED, "responde_a": "todos" if PILOT_ALL else f"{len(PILOT)} numeros de prueba", "webhook": WEBHOOK_STATUS, "plantilla_aviso": template_status(),
+    return {"ok": True, "modelo": MODEL, "bot_activo": BOT_ENABLED, "responde_a": "todos" if PILOT_ALL else f"{len(PILOT)} numeros de prueba", "webhook": WEBHOOK_STATUS, "plantilla_aviso": template_status(TEMPLATE), "plantilla_airbnb": template_status(AIRBNB_TEMPLATE),
+            "gmail": GMAIL_STATUS,
             "avisos_a": {k: len(staff_for(k)) for k in STAFF}}
