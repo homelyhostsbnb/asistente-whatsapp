@@ -74,10 +74,10 @@ Cómo respondes:
   y salida, cuántas personas y cuántas habitaciones/espacios necesitan (sin botones: que lo escriba).
   * PUEBLA (UVA): tienes herramientas conectadas a la página web uvaponiente.com. Con fechas y personas usa buscar_disponibilidad
     (con habitaciones) y elige las 3 mejores opciones (por capacidad y precio). Si pide 2 o más habitaciones, cada opción es una
-    combinación de esa cantidad de espacios distintos; da el total sumado y una liga por espacio. Para CADA una de las 3 usa enviar_fotos con cantidad 2,
-    y en tu respuesta pon por cada opción: número y nombre del espacio, precio total en MXN (tal como lo da la herramienta,
-    ya incluye impuestos) y su "liga_reservar". Formato, una opción por línea:
-    "107 · Elegancia Moderna – $2,118 total → <liga_reservar>". Si pide un espacio concreto usa cotizar.
+    combinación de esa cantidad de espacios distintos. Pon sus números en "espacios": el sistema manda por cada uno una tarjeta
+    separada con foto, capacidad, precio total y liga para reservar, y luego botones para elegir. Por eso en "respuesta" pon SOLO
+    una intro de 1 línea (ej. "¡Qué gusto! Del 17 al 19 de marzo para 4 personas tengo estas opciones 👇"), sin repetir precios ni ligas.
+    Si pide un espacio concreto usa cotizar y ponlo en "espacios". Si pide más fotos de uno, usa enviar_fotos (cantidad 4).
     Para reservar solo abre la liga, pone sus datos y paga por transferencia; el comprobante lo envía por este WhatsApp.
     Nunca inventes precios ni disponibilidad: solo lo que digan las herramientas.
     Si una herramienta falla, dile que un asesor le confirma en breve y escala.
@@ -122,10 +122,15 @@ OUTPUT_SCHEMA = {
             "items": {"type": "string"},
             "description": "Botones para que el huésped elija (0 a 10, cada uno máx. 20 caracteres). Vacío si no aplica.",
         },
+        "espacios": {
+            "type": "array",
+            "items": {"type": "string"},
+            "description": "Números de los espacios que recomiendas (máx. 3) de lo que devolvieron las herramientas; el sistema manda una tarjeta con foto, precio y liga por cada uno. Vacío si no recomiendas espacios.",
+        },
         "escalar": {"type": "boolean"},
         "motivo_escalar": {"type": "string", "description": "Resumen corto para el encargado; vacío si no se escala"},
     },
-    "required": ["respuesta", "propiedad", "departamento", "opciones", "escalar", "motivo_escalar"],
+    "required": ["respuesta", "propiedad", "departamento", "opciones", "espacios", "escalar", "motivo_escalar"],
     "additionalProperties": False,
 }
 
@@ -228,6 +233,30 @@ def send_image(to, url, caption=None):
     if r.status_code >= 300:
         log.error("Error al enviar foto a %s: %s %s", to, r.status_code, r.text)
     return r.status_code < 300
+
+
+def _money(n):
+    return f"${n:,.0f}"
+
+
+def send_space_card(to, it):
+    """Una tarjeta por espacio: foto principal con nombre, capacidad, precio total y liga en el pie de foto."""
+    l = _find_listing(it["unidad"]) or {}
+    carpeta = (l.get("photo") or f"/fotos/{l.get('id', '')}/").rsplit("/", 1)[0]
+    try:
+        files = _get_json(carpeta + "/fotos.json", ttl=3600)
+    except Exception:  # noqa: BLE001
+        files = []
+    foto = files[0] if files else (l.get("photo", "").rsplit("/", 1)[-1])
+    rasgos = ", ".join([x.strip() for x in (l.get("features") or "").split(";") if x.strip()][:2])
+    noches = it.get("nights")
+    cap = (f"*{it['unidad']} · {it.get('nombre') or l.get('name', '')}*\n"
+           f"👥 Hasta {it.get('capacidad') or l.get('guests')} personas" + (f" · {rasgos}" if rasgos else "") + "\n"
+           f"💰 {_money(it['total_mxn'])} MXN total" + (f" ({noches} noches)" if noches else "") + "\n"
+           f"👉 Reserva aquí: {it.get('liga_reservar') or WEB_URL}")
+    if foto and send_image(to, f"{WEB_URL}{carpeta}/{foto}", _cut(cap, 1024)):
+        return cap
+    return cap if send_text(to, cap) else None
 
 
 def _cut(text, n):
@@ -463,12 +492,26 @@ TOOLS = [
 ]
 
 
+COTIZADOS = {}  # wa_id -> {unidad: datos} de la última búsqueda, para armar las tarjetas
+
+
+def _recordar(wa_id, items):
+    d = COTIZADOS.setdefault(wa_id or "", {})
+    for it in items:
+        if it.get("unidad") and it.get("total_mxn") is not None:
+            d[str(it["unidad"]).upper()] = it
+
+
 def run_tool(name, args, wa_id):
     try:
         if name == "buscar_disponibilidad":
-            return tool_buscar_disponibilidad(args["checkin"], args["checkout"], int(args["huespedes"]), int(args.get("habitaciones") or 1))
+            r = tool_buscar_disponibilidad(args["checkin"], args["checkout"], int(args["huespedes"]), int(args.get("habitaciones") or 1))
+            _recordar(wa_id, r.get("disponibles", []))
+            return r
         if name == "cotizar":
-            return tool_cotizar(args["unidad"], args["checkin"], args["checkout"], int(args["huespedes"]))
+            r = tool_cotizar(args["unidad"], args["checkin"], args["checkout"], int(args["huespedes"]))
+            _recordar(wa_id, [r])
+            return r
         if name == "enviar_fotos":
             return tool_enviar_fotos(wa_id, args["unidad"], args.get("cantidad", 3))
         return {"error": "herramienta desconocida"}
@@ -514,7 +557,23 @@ def _handle_guest_message(con, wa_id, texto, msg_id, ts):
         notify_staff(row[0] if row else "Desconocida", "", wa_id, "El asistente no pudo responder", texto)
         return
     opciones = [o.strip() for o in out.get("opciones") or [] if o and o.strip()]
-    if send_reply(wa_id, out["respuesta"], opciones):
+    cotizados = COTIZADOS.pop(wa_id, {})
+    tarjetas = [cotizados[u] for u in (str(x).upper() for x in out.get("espacios") or []) if u in cotizados][:6]
+    if tarjetas:
+        # 1) intro corta, 2) una tarjeta (foto + datos + liga) por espacio, 3) botones para elegir
+        partes = []
+        if out["respuesta"].strip() and send_text(wa_id, out["respuesta"]):
+            partes.append(out["respuesta"])
+        for it in tarjetas:
+            cap = send_space_card(wa_id, it)
+            time.sleep(1.5)  # que WhatsApp entregue las tarjetas en orden
+            if cap:
+                partes.append(cap)
+        botones = opciones or [str(it["unidad"]) for it in tarjetas]
+        if send_reply(wa_id, "¿Cuál te gusta más? También te puedo mandar más fotos.", botones):
+            partes.append(f"[Botones: {' | '.join(botones)}]")
+        save_msg(con, wa_id, "bot", "\n\n".join(partes))
+    elif send_reply(wa_id, out["respuesta"], opciones):
         guardado = out["respuesta"] + (f"\n[Botones: {' | '.join(opciones[:10])}]" if opciones else "")
         save_msg(con, wa_id, "bot", guardado)
     prop = out["propiedad"] if out["propiedad"] != "Desconocida" else (row[0] if row else "Desconocida")
