@@ -5,7 +5,7 @@
 **SEGURIDAD:** en esta copia no hay direcciones exactas ni mapas. Nunca des calle, número ni ubicación exacta: el equipo la envía cuando se confirma el pago.
 
 Extraído de Airbnb el 9 dic 2026 (editor de anuncios + guía de llegada + 18 conversaciones recientes ya leídas).
-Uso: fuente para el asistente de WhatsApp. **Confidencial**: contiene contraseñas de wifi y códigos de acceso.
+Uso: fuente para el asistente de WhatsApp. Sin contraseñas ni códigos: esos datos solo van en la reservación de Airbnb.
 
 Total: 42 anuncios en Airbnb, que en realidad son **5 propiedades** (varios anuncios duplicados o "bye/Bis/Xborrar").
 
@@ -37,33 +37,33 @@ También: Elena o Roberto pueden recibir en persona en horario laboral; código 
 **Notas:** NO hay aire acondicionado. Algunos departamentos tienen ventana a parque/calle y puede haber ruido de la ciudad en ciertas fechas. TV con apps de streaming (iniciar sesión con cuenta propia y cerrarla al salir).
 **Reglamento:** no fumar, no mover mobiliario, no visitas, no fiestas, no mascotas, daños se cobran, moderar ruido después de 10 p.m. (horas de silencio 10 u 11 p.m. a 7 a.m. según anuncio), respetar check-out 11 a.m. En departamentos grandes: recoger basura y no dejar ropa de cama en el piso.
 
-### Departamentos (capacidad · camas · wifi red / contraseña)
+### Departamentos (capacidad · camas)
 | Depto | Título Airbnb | Huésp. | Camas | Wifi |
 |---|---|---|---|---|
-| 101 | Descanso Cómodo Estudio con sabor a historia | 2 | 1 queen + sofá | Verdecolosio@133B / VerdeCE@313 |
-| 102 | Descubre el Encanto Moderno en Viejo Centro | 2 | 1 queen + sofá | 7poniente244b / VerdeCE@313 |
-| 103 | Espacio Único Inmejorable Ubicación Histórica | 2 | 1 queen | Verdecolosio@133B / VerdeCE@313 |
-| 103 B | Espacio Único en Mejor Ubicación Histórica | 2 | 1 queen + sofá | Verdecolosio133B / VerdeCE@313 |
-| 104 | Corazón Histórico de Puebla. Estilo y Confort | 4 | 2 queen | 7poniente244b / VerdeCE@313 |
-| 104 B | Encanto y Descanso. Puebla Histórica | 4 | 2 queen | 7poniente244b / VerdeCE@313 |
-| 105 | Esquina Viva: Tu Hogar en Puebla Centro | 4 | 2 queen | CentroCE66BD / Moradocentro@313 |
-| 105 B | Casona Renovada en el corazón de Puebla | 2 | 1 king | Verdecolosio133B / VerdeCE@313 |
-| 106 | Cómodo en Punto Clave del Centro Histórico | 2 | 1 queen | CentroCE66B / Moradocentro@313 |
-| 106 B | Confort en Centro Histórico y Cultural | 4 | 2 queen | CentroCE66B / Moradocentro@313 |
-| 107 | Elegancia Moderna Corazón de Centro Histórico | 4 | 2 queen | Alfinal875 / MoradoCE@313 |
-| 108 | Acogedor Rincón de Moda en Centro Histórico | 2 | 1 queen | Morado802 / MoradoCE@313 |
-| 110 | Descanso de Lujo Estudio Artístico Mejor Zona | 2 | 1 queen | Morado802 / MoradoCE@313 |
-| 111 | Hogar para Familias con Sabor Histórico | 11 | 2 rec.: 1 queen + sofá cama; 3 queen + 1 individual | ParqueColosio117 / Moradocolosio@313 |
-| 112 | Elegante y Cómodo en Ubicación Turística | 4 | 2 queen | Morado802 / MoradoCE@313 |
-| 201 | Estilo y Carácter en la mejor Zona Turística | 8 | 2 rec. × 2 queen | CEcolosio123 / VerdeCE@313 |
-| 202 | Elegancia Literaria en Estudio | 2 | 1 king | CEcolosio123 / VerdeCE@313 |
-| 203 | King Suite con Tina @ Centro Histórico | 2 | 1 king, tina | CEcolosio123 / VerdeCE@313 |
-| 204 | Hogar Chic, Familiar y Cómodo en mejor Zona | 8 | 2 rec. × 2 queen | Verde46B / VerdeCE@313 |
-| 205 | Lujosa y Espectacular: Vida Urbana con Estilo | 8 | 2 rec. × 2 queen | Alfinal875 / MoradoCE@313 |
-| 206 | Estilo y Comodidad Lugar Cultural e Histórico | 2 | 1 king | Verde46B / VerdeCE@313 |
-| 206 B | Estilo y Comodidad en Retiro Histórico | 4 | 2 queen | Verde46B / VerdeCE@313 |
-| 207 | Loft Histórico Amplio @ Corazón Turístico | 4 | 2 queen | ParqueColosio117 / Moradocolosio@313 |
-| 208 | Lujo y Espacio Famoso en el Centro Histórico | 8 | sofá cama + 2 rec. × 2 queen | Alfinal875 / MoradoCE@313 |
+| 101 | Descanso Cómodo Estudio con sabor a historia | 2 | 1 queen + sofá | en su reservación de Airbnb |
+| 102 | Descubre el Encanto Moderno en Viejo Centro | 2 | 1 queen + sofá | en su reservación de Airbnb |
+| 103 | Espacio Único Inmejorable Ubicación Histórica | 2 | 1 queen | en su reservación de Airbnb |
+| 103 B | Espacio Único en Mejor Ubicación Histórica | 2 | 1 queen + sofá | en su reservación de Airbnb |
+| 104 | Corazón Histórico de Puebla. Estilo y Confort | 4 | 2 queen | en su reservación de Airbnb |
+| 104 B | Encanto y Descanso. Puebla Histórica | 4 | 2 queen | en su reservación de Airbnb |
+| 105 | Esquina Viva: Tu Hogar en Puebla Centro | 4 | 2 queen | en su reservación de Airbnb |
+| 105 B | Casona Renovada en el corazón de Puebla | 2 | 1 king | en su reservación de Airbnb |
+| 106 | Cómodo en Punto Clave del Centro Histórico | 2 | 1 queen | en su reservación de Airbnb |
+| 106 B | Confort en Centro Histórico y Cultural | 4 | 2 queen | en su reservación de Airbnb |
+| 107 | Elegancia Moderna Corazón de Centro Histórico | 4 | 2 queen | en su reservación de Airbnb |
+| 108 | Acogedor Rincón de Moda en Centro Histórico | 2 | 1 queen | en su reservación de Airbnb |
+| 110 | Descanso de Lujo Estudio Artístico Mejor Zona | 2 | 1 queen | en su reservación de Airbnb |
+| 111 | Hogar para Familias con Sabor Histórico | 11 | 2 rec.: 1 queen + sofá cama; 3 queen + 1 individual | en su reservación de Airbnb |
+| 112 | Elegante y Cómodo en Ubicación Turística | 4 | 2 queen | en su reservación de Airbnb |
+| 201 | Estilo y Carácter en la mejor Zona Turística | 8 | 2 rec. × 2 queen | en su reservación de Airbnb |
+| 202 | Elegancia Literaria en Estudio | 2 | 1 king | en su reservación de Airbnb |
+| 203 | King Suite con Tina @ Centro Histórico | 2 | 1 king, tina | en su reservación de Airbnb |
+| 204 | Hogar Chic, Familiar y Cómodo en mejor Zona | 8 | 2 rec. × 2 queen | en su reservación de Airbnb |
+| 205 | Lujosa y Espectacular: Vida Urbana con Estilo | 8 | 2 rec. × 2 queen | en su reservación de Airbnb |
+| 206 | Estilo y Comodidad Lugar Cultural e Histórico | 2 | 1 king | en su reservación de Airbnb |
+| 206 B | Estilo y Comodidad en Retiro Histórico | 4 | 2 queen | en su reservación de Airbnb |
+| 207 | Loft Histórico Amplio @ Corazón Turístico | 4 | 2 queen | en su reservación de Airbnb |
+| 208 | Lujo y Espacio Famoso en el Centro Histórico | 8 | sofá cama + 2 rec. × 2 queen | en su reservación de Airbnb |
 
 Amenidades comunes: agua caliente, wifi, TV, ropa de cama, toallas, shampoo, secadora de pelo, plancha, botiquín, extintor, detectores de humo y CO. La mayoría tiene cocina o cocineta (microondas, frigobar, cafetera, licuadora). Sin AC.
 
@@ -77,7 +77,7 @@ Amenidades comunes: agua caliente, wifi, TV, ropa de cama, toallas, shampoo, sec
 **Equipaje:** lunes a sábado de 11:30 a.m. a 3:30 p.m. (acceso con maletas por escaleras; avisar hora).
 **Escaleras:** un nivel de doble altura; elevador solo para adultos mayores o personas con discapacidad.
 **Estacionamiento:** no hay. Estacionamiento público en Río Guadalquivir 69, también en calle Río Volga y parquímetros.
-**Wifi:** MEZZANINE / Reforma369
+**Wifi:** sí hay (red y contraseña en su reservación de Airbnb)
 **Agua caliente:** solo en regaderas, perilla izquierda.
 **Reglamento:** no fumar, check-out 11 a.m., no fiestas, no visitas, no mover mobiliario, solo usar lobby y mezzanine, silencio de 11 p.m. a 7 a.m., transitar en silencio por lobby/pasillos/escaleras. Antes de salir: apagar luces, cerrar agua, ventanas y puertas, dejar llaves donde se indique, avisar salida.
 **Equipo:** María (anfitriona), Alberto.
@@ -107,9 +107,9 @@ Amenidades comunes: agua caliente, wifi, TV, ropa de cama, toallas, shampoo, sec
 
 | Casa | Huésp. | Wifi |
 |---|---|---|
-| R14 (Robalo 14 / 14 Bis) | 15 a 16 | Robalo I / Aldea1414 |
-| R15 (Robalo 15 / 15 bis) | 16 | Robalo III / Aldea1616 (en Airbnb aparece "Robalo IlI") |
-| R16 (Robalo 16 y variantes) | 15 a 16 | Robalo III / Aldea1616 |
+| R14 (Robalo 14 / 14 Bis) | 15 a 16 | en su reservación de Airbnb |
+| R15 (Robalo 15 / 15 bis) | 16 | en su reservación de Airbnb |
+| R16 (Robalo 16 y variantes) | 15 a 16 | en su reservación de Airbnb |
 
 R16: 6 recámaras (la sexta tiene acceso directo a la alberca), regadera exterior, estufa de gas 6 hornillas, camastros.
 
@@ -119,7 +119,7 @@ R16: 6 recámaras (la sexta tiene acceso directo a la alberca), regadera exterio
 
 **Zona:** Cancún, cerca de Puerto Cancún.
 **Horarios:** check-in 4:00 p.m. · check-out 11:00 a.m.
-**Capacidad:** 15 huéspedes, 8 espacios para dormir. **Wifi:** Naranja / Aldea2323
+**Capacidad:** 15 huéspedes, 8 espacios para dormir. **Wifi:** sí hay (red y contraseña en su reservación de Airbnb)
 **Estacionamiento:** 1 cajón en la cochera; autos extra en el parque frente a la casa (los vecinos también lo usan).
 Mismo reglamento que Robalo (no fumar dentro, no fiestas, no visitas, ruido bajo desde 10 p.m.).
 
@@ -127,7 +127,7 @@ Mismo reglamento que Robalo (no fumar dentro, no fiestas, no visitas, ruido bajo
 
 ## 5. Amira, Tulum (Amira 104, sin publicar)
 Amira District, Zona Hotelera Tulum, a 100 m de Papaya Playa.
-2 huéspedes, rooftop con alberca de cristal y vista al mar, gimnasio, elevador. Wifi: GigNet_Amira 104 / 1441amira. Check-in 3 p.m., check-out 11 a.m. Falta manual de la casa.
+2 huéspedes, rooftop con alberca de cristal y vista al mar, gimnasio, elevador. Wifi: sí hay (datos en su reservación de Airbnb). Check-in 3 p.m., check-out 11 a.m. Falta manual de la casa.
 
 ---
 
