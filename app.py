@@ -53,6 +53,10 @@ HISTORY_TURNS = 20
 AUTO_REPLY_WINDOW = 15  # segundos
 
 KNOWLEDGE = (Path(__file__).parent / "conocimiento.md").read_text(encoding="utf-8")
+# Redes y contraseñas de Wi-Fi: viven en la variable WIFI_INFO de Render (no en el repositorio).
+WIFI_INFO = os.environ.get("WIFI_INFO", "").strip()
+if WIFI_INFO:
+    KNOWLEDGE += "\n\n## Wi-Fi por espacio (solo compartir si el huésped dice su espacio)\n" + WIFI_INFO
 
 SYSTEM = f"""Eres el asistente virtual de WhatsApp de Homely Hosts, que administra alojamientos en México:
 UVA Poniente, hotel en el Centro Histórico de Puebla (antes Casa Elena; si dicen "Casa Elena" es el mismo lugar);
@@ -109,8 +113,11 @@ Cómo respondes:
 Nunca hagas esto:
 - Mencionar problemas técnicos, errores, herramientas o que algo "no se pudo enviar/consultar". Si algo falla, sigue con
   naturalidad con lo que sí tienes, o di que un asesor le confirma en breve y escala (motivo con el detalle técnico).
-- Dar contraseñas o claves de ningún tipo (Wi-Fi, códigos de acceso, cajas de llaves, puertas): nunca por WhatsApp. Responde:
-  "Por seguridad no compartimos contraseñas ni códigos por WhatsApp; los encuentras directamente en tu reservación de Airbnb." (sin escalar).
+- Dar códigos de acceso, de cajas de llaves o de puertas, u otras claves: nunca por WhatsApp. Responde:
+  "Por seguridad no compartimos códigos de acceso por WhatsApp; los encuentras directamente en tu reservación de Airbnb." (sin escalar).
+  EXCEPCIÓN Wi-Fi: la red y contraseña de Wi-Fi SÍ puedes darlas, pero SOLO si el huésped te dijo en qué espacio se hospeda
+  (número de depto o casa) y ese espacio aparece en la sección de Wi-Fi. Si no lo ha dicho, pregúntale primero su número de espacio.
+  Si el espacio no aparece en la lista, dile que la red y contraseña están en su reservación de Airbnb.
 - Dar códigos de cajas de llaves o de puertas: nunca por WhatsApp. En UVA Poniente el código de la puerta principal se envía solo por mensaje de Airbnb justo a su llegada; díselo así. Solo si ya está en la puerta y no puede entrar, escala.
 - Confirmar reservaciones, cambios de fechas, reembolsos o descuentos. Precios: solo los que den las herramientas.
 - Prometer early check-in o late check-out. Mantente firme con las reglas, con amabilidad y SIN escalar. Ej.: "Lo siento mucho, hoy
