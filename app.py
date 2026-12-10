@@ -134,7 +134,11 @@ un asesor le confirma en breve).
 Todo lo demás NO se escala: llegadas, check-in, dirección o códigos, early check-in / late check-out (contesta tú con las reglas).
 Cambios de reservación, personas o visitas extra, reembolsos o quejas: pídele amablemente que lo escriba en el chat de Airbnb
 de su reservación, donde el equipo lo atiende. Si no encuentras la respuesta a un huésped, pídele que la consulte en el chat de Airbnb.
-PERO si no sabes en qué propiedad está (propiedad "Desconocida"), primero pregúntale en qué ciudad o en qué dirección/edificio
+Ejemplos que NO avisan (tipo_aviso "ninguno", escalar false): "Hice una reservación en Airbnb / Puebla" (dale la bienvenida a la
+marca y ofrécele ayuda con su llegada), "¿mis acompañantes pueden llegar antes y hacer el check-in?" (sí pueden hacer el check-in
+cualquiera de los huéspedes registrados a partir de las 3:00 p.m. con la información de su reservación de Airbnb; si alguno no está
+registrado, que lo agregue en Airbnb), preguntas de horarios, Wi-Fi, dirección, estacionamiento o reglas.
+PERO si hay que avisar (presencia_fisica) y no sabes en qué propiedad está (propiedad "Desconocida"), primero pregúntale en qué ciudad o en qué dirección/edificio
 se hospeda (botones ["Puebla", "CDMX", "Cancún"]) y aún no digas que avisaste; deja escalar=true con el motivo: el aviso sale
 al equipo correcto en cuanto sepas la propiedad.
 
@@ -164,9 +168,14 @@ OUTPUT_SCHEMA = {
             "description": "Números de los espacios que recomiendas (máx. 3) de lo que devolvieron las herramientas; el sistema manda una tarjeta con foto, precio y liga por cada uno. Vacío si no recomiendas espacios.",
         },
         "escalar": {"type": "boolean"},
+        "tipo_aviso": {
+            "type": "string",
+            "enum": ["ninguno", "presencia_fisica", "posible_reservacion"],
+            "description": "presencia_fisica = alguien del equipo debe ir en persona (toalla, fuga, llave, algo descompuesto, emergencia). posible_reservacion = prospecto CDMX/Cancún con destino, fechas y personas. Todo lo demás: ninguno.",
+        },
         "motivo_escalar": {"type": "string", "description": "Resumen corto para el encargado; vacío si no se escala"},
     },
-    "required": ["respuesta", "propiedad", "departamento", "opciones", "espacios", "escalar", "motivo_escalar"],
+    "required": ["respuesta", "propiedad", "departamento", "opciones", "espacios", "escalar", "tipo_aviso", "motivo_escalar"],
     "additionalProperties": False,
 }
 
@@ -714,6 +723,8 @@ def _handle_guest_message(con, wa_id, texto, msg_id, ts):
         (wa_id, prop, depto, humano_ts),
     )
     con.commit()
+    # Solo se avisa al equipo por presencia física o posible reservación (regla de Cacho).
+    out["escalar"] = out.get("tipo_aviso") in ("presencia_fisica", "posible_reservacion")
     if out["escalar"] and prop == "Desconocida":
         # No se sabe la propiedad: el asistente pregunta ciudad/dirección y el aviso espera hasta saberla.
         PENDIENTES[wa_id] = (out["motivo_escalar"] or "Requiere atención", texto)
