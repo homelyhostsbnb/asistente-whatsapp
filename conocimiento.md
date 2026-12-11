@@ -72,7 +72,7 @@ Amenidades comunes: agua caliente, wifi, TV, ropa de cama, toallas, shampoo, sec
 ## 2. Depani (departamentos en CDMX; en Airbnb "Mezzanine Reforma") — anuncios MZ, MZ. 1A, MZ. 1B (+ duplicados "bye")
 
 **Zona:** Col. Cuauhtémoc, CDMX, a pasos del Ángel de la Independencia, sobre Paseo de la Reforma.
-**Horarios:** check-in 4:00 p.m. a 9:00 p.m. · check-out 11:00 a.m.
+**Horarios:** check-in desde 4:00 p.m. (llegada autónoma, pueden llegar a cualquier hora después) · check-out 11:00 a.m.
 **Acceso:** teclado. Recepción en persona: es OBLIGATORIO avisar hora de llegada. Se registran en libro de visitas y reciben pulseras que deben portar toda la estancia. Enviar lista con nombres de todos los huéspedes.
 **Equipaje:** lunes a sábado de 11:30 a.m. a 3:30 p.m. (acceso con maletas por escaleras; avisar hora).
 **Escaleras:** un nivel de doble altura; elevador solo para adultos mayores o personas con discapacidad.
