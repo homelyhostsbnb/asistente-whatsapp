@@ -35,7 +35,7 @@ También: Elena o Roberto pueden recibir en persona en horario laboral; código 
 - Estacionamiento E&E, Calle 5 Sur #710. Diario 7 a.m. a 9 p.m.; velador da acceso después de las 9 p.m. $120 MXN autos.
 **Cerca:** tienda de conveniencia en la esquina, OXXO 24/7 a 2 calles. Zona segura las 24 h.
 **Notas:** NO hay aire acondicionado. Algunos departamentos tienen ventana a parque/calle y puede haber ruido de la ciudad en ciertas fechas. TV con apps de streaming (iniciar sesión con cuenta propia y cerrarla al salir).
-**Reglamento:** no fumar dentro de los departamentos (sí se puede fumar en el Patio Morado), no mover mobiliario, no visitas, no fiestas, no mascotas, daños se cobran, moderar ruido después de 10 p.m. (horas de silencio 10 u 11 p.m. a 7 a.m. según anuncio), respetar check-out 11 a.m. En departamentos grandes: recoger basura y no dejar ropa de cama en el piso.
+**Reglamento:** no fumar dentro de ningún departamento, loft o habitación (sí se puede fumar en los patios: Patio Verde o Patio Morado), no mover mobiliario, no visitas, no fiestas, no mascotas, daños se cobran, moderar ruido después de 10 p.m. (horas de silencio 10 u 11 p.m. a 7 a.m. según anuncio), respetar check-out 11 a.m. En departamentos grandes: recoger basura y no dejar ropa de cama en el piso.
 
 ### Departamentos (capacidad · camas)
 | Depto | Título Airbnb | Huésp. | Camas | Wifi |
