@@ -2,3 +2,4 @@ anthropic>=1.0
 fastapi>=0.115
 uvicorn[standard]>=0.30
 httpx2
+pillow>=10.1

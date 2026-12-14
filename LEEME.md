@@ -45,3 +45,9 @@ Escribe `/reiniciar` al WhatsApp del negocio para que el asistente olvide tu con
 ## Pendiente de confirmar
 - Plantilla de aviso aprobada por Meta (para avisar al encargado aunque no haya escrito en 24 h).
 - Formato exacto de los webhooks de coexistencia (`smb_message_echoes`, `history`) con un mensaje real.
+
+## Reservaciones de la página (uvaponiente.com)
+- La página avisa en `POST /web/reserva` (encabezado `X-Web-Secret`) en los mismos momentos que los correos:
+  apartado, confirmada, vencida, cancelada. El bot manda al huésped tarjeta en imagen + texto si escribió en las últimas 24 h;
+  si no, plantilla `reserva_*` (se crean solas; requieren aprobación de Meta). El anfitrión (STAFF_NUMBERS "default") recibe el aviso de nuevo apartado.
+- Variable en Render: `WEB_SECRET` (la misma clave que el secreto `BOT_SECRET` del Worker).

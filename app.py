@@ -421,6 +421,8 @@ TEMPLATE_DEFS = {
                                              "¡Hola Ana! Ya avisamos al equipo, en unos minutos te ayudamos.",
                                              "https://www.airbnb.mx/hosting/messages"]),
 }
+import reservas_web as RESERVAS  # noqa: E402
+TEMPLATE_DEFS.update(RESERVAS.TEMPLATES)  # confirmaciones de reservación de la página
 TEMPLATE_STATUS = {}  # nombre -> {"estado", "ts"}
 
 
@@ -1019,8 +1021,33 @@ def start_gmail():
         threading.Thread(target=gmail_loop, daemon=True).start()
 
 
+# ---------- Reservaciones de la página (uvaponiente.com) ----------
+
+@app.post("/web/reserva")
+async def web_reserva(request: Request, tasks: BackgroundTasks):
+    if not RESERVAS.WEB_SECRET or request.headers.get("x-web-secret", "") != RESERVAS.WEB_SECRET:
+        raise HTTPException(status_code=403)
+    b = await request.json()
+    import sys
+    tasks.add_task(RESERVAS.procesar, sys.modules[__name__], b)
+    return {"ok": True}
+
+
+@app.get("/tarjetas/{nombre}")
+def tarjeta(nombre: str):
+    from fastapi.responses import Response
+    if not re.fullmatch(r"[A-Za-z0-9_-]{16,40}\.png", nombre):
+        raise HTTPException(status_code=404)
+    f = DATA_DIR / "tarjetas" / nombre
+    if not f.exists():
+        raise HTTPException(status_code=404)
+    return Response(f.read_bytes(), media_type="image/png")
+
+
 @app.get("/")
 def health():
     return {"ok": True, "modelo": MODEL, "bot_activo": BOT_ENABLED, "responde_a": "todos" if PILOT_ALL else f"{len(PILOT)} numeros de prueba", "webhook": WEBHOOK_STATUS, "plantilla_aviso": template_status(TEMPLATE), "plantilla_airbnb": template_status(AIRBNB_TEMPLATE),
+            "reservas_web": "activo" if RESERVAS.WEB_SECRET else "falta WEB_SECRET",
+            "plantillas_reserva": {n: template_status(n) for n in RESERVAS.TEMPLATES},
             "gmail": GMAIL_STATUS,
             "avisos_a": {k: len(staff_for(k)) for k in STAFF}}
