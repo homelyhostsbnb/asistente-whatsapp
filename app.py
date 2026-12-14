@@ -55,6 +55,10 @@ AUTO_REPLY_WINDOW = 15  # segundos
 KNOWLEDGE = (Path(__file__).parent / "conocimiento.md").read_text(encoding="utf-8")
 # Redes y contraseñas de Wi-Fi: viven en la variable WIFI_INFO de Render (no en el repositorio).
 WIFI_INFO = os.environ.get("WIFI_INFO", "").strip()
+# Dirección exacta de Puebla para huéspedes con reservación: vive en la variable DIRECCION_PUEBLA de Render.
+DIRECCION_PUEBLA = os.environ.get("DIRECCION_PUEBLA", "").strip()
+if DIRECCION_PUEBLA:
+    KNOWLEDGE += "\n\n## Dirección para huéspedes con reservación (UVA Poniente, Puebla)\n" + DIRECCION_PUEBLA
 if WIFI_INFO:
     KNOWLEDGE += "\n\n## Wi-Fi por espacio (solo compartir si el huésped dice su espacio)\n" + WIFI_INFO
 
@@ -160,7 +164,12 @@ Nunca hagas esto:
   en el chat de Airbnb.
 - Dar la dirección exacta (calle, número, mapa o cómo llegar a la puerta). Por seguridad solo se envía cuando el pago está confirmado,
   y tú no puedes verificarlo. Puedes decir la zona (p. ej. "Centro Histórico de Puebla"). Si la pide alguien que ya reservó,
-  dile que la tiene en el chat de Airbnb (sin escalar). Si es prospecto, que se la comparten al confirmar su pago.
+  dile que la tiene en el chat de Airbnb (sin escalar). Si es prospecto o solo pide informes, dile que en cuanto realice su
+  reservación tendrá la dirección exacta.
+  EXCEPCIÓN PUEBLA: si la conversación empezó con el formato de la liga de Airbnb (ciudad Puebla + nombre del huésped, a veces
+  con fecha de llegada) o el huésped está hospedado en un espacio de UVA, ya tiene reservación vigente: SÍ puedes darle la
+  dirección y ubicación exactas de la sección "Dirección para huéspedes con reservación" (si existe) cuando las pida o las
+  necesite para llegar. Si esa sección no existe, dile que la tiene en el chat de Airbnb.
   Las direcciones de estacionamientos cercanos SÍ puedes darlas: preséntalas como recomendación de proveedores externos
   (no son nuestros, sin convenio; precios y horarios pueden cambiar).
 
