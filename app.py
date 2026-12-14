@@ -168,7 +168,12 @@ Ejemplos que NO avisan (tipo_aviso "ninguno", escalar false): "Hice una reservac
 marca y ofrécele ayuda con su llegada), "¿mis acompañantes pueden llegar antes y hacer el check-in?" (sí pueden hacer el check-in
 cualquiera de los huéspedes registrados a partir de la hora de check-in (3:00 p.m. Puebla, 4:00 p.m. CDMX y Cancún) con la información de su reservación de Airbnb; si alguno no está
 registrado, que lo agregue en Airbnb), preguntas de horarios, Wi-Fi, dirección, estacionamiento o reglas.
-PERO si hay que avisar (presencia_fisica) y no sabes en qué propiedad está (propiedad "Desconocida"), primero pregúntale en qué ciudad o en qué dirección/edificio
+REQUISITO para avisar por presencia_fisica: debes saber (1) la propiedad, (2) el número de su espacio, (3) el nombre de la
+reservación y (4) que está hospedado ahora. Si falta cualquiera, pídele en UN mensaje lo que falte (ej. "Para enviarte a alguien,
+¿me confirmas el número de tu espacio y a nombre de quién está la reservación?") y NO digas que avisaste todavía; el sistema
+avisa al equipo solo cuando tenga los cuatro datos. Llena siempre "departamento", "nombre_reservacion" y "hospedado_ahora" con
+lo que sepas de toda la conversación.
+Además, si hay que avisar (presencia_fisica) y no sabes en qué propiedad está (propiedad "Desconocida"), primero pregúntale en qué ciudad o en qué dirección/edificio
 se hospeda (botones ["Puebla", "CDMX", "Cancún"]) y aún no digas que avisaste; deja escalar=true con el motivo: el aviso sale
 al equipo correcto en cuanto sepas la propiedad.
 
@@ -198,6 +203,8 @@ OUTPUT_SCHEMA = {
             "description": "Números de los espacios que recomiendas (máx. 3) de lo que devolvieron las herramientas; el sistema manda una tarjeta con foto, precio y liga por cada uno. Vacío si no recomiendas espacios.",
         },
         "escalar": {"type": "boolean"},
+        "nombre_reservacion": {"type": "string", "description": "Nombre a quien está la reservación, si el huésped lo dijo en la conversación; si no, vacío"},
+        "hospedado_ahora": {"type": "boolean", "description": "true solo si es claro que el huésped está hospedado en este momento (ya hizo check-in y no ha salido)"},
         "tipo_aviso": {
             "type": "string",
             "enum": ["ninguno", "presencia_fisica", "posible_reservacion"],
@@ -205,7 +212,7 @@ OUTPUT_SCHEMA = {
         },
         "motivo_escalar": {"type": "string", "description": "Resumen corto para el encargado; vacío si no se escala"},
     },
-    "required": ["respuesta", "propiedad", "departamento", "opciones", "espacios", "escalar", "tipo_aviso", "motivo_escalar"],
+    "required": ["respuesta", "propiedad", "departamento", "opciones", "espacios", "escalar", "nombre_reservacion", "hospedado_ahora", "tipo_aviso", "motivo_escalar"],
     "additionalProperties": False,
 }
 
@@ -692,7 +699,8 @@ def handle_guest_message(wa_id, texto, msg_id, ts):
         _handle_guest_message(con, wa_id, texto, msg_id, ts)
 
 
-PENDIENTES = {}  # wa_id -> (motivo, mensaje) de avisos que esperan a saber la propiedad
+PENDIENTES = {}  # wa_id -> (motivo, mensaje) de avisos que esperan datos completos
+DATOS = {}  # wa_id -> {"nombre": str, "hospedado": bool} reunidos en la conversación
 RESET_WORDS = {"/reiniciar", "#reiniciar", "/reset"}
 
 
@@ -702,6 +710,8 @@ def _handle_guest_message(con, wa_id, texto, msg_id, ts):
         con.execute("DELETE FROM mensajes WHERE wa_id=?", (wa_id,))
         con.execute("DELETE FROM contactos WHERE wa_id=?", (wa_id,))
         con.commit()
+        PENDIENTES.pop(wa_id, None)
+        DATOS.pop(wa_id, None)
         log.info("Conversación de %s reiniciada", wa_id)
         send_text(wa_id, "🔄 Conversación reiniciada. Escribe como si fueras un huésped nuevo.")
         return
@@ -720,7 +730,7 @@ def _handle_guest_message(con, wa_id, texto, msg_id, ts):
         log.exception("Error con Claude")
         out = None
     if not out:
-        notify_staff(row[0] if row else "Desconocida", "", wa_id, "El asistente no pudo responder", texto)
+        log.error("El asistente no pudo responder a %s (sin aviso al equipo: faltan datos del huésped)", wa_id)
         return
     opciones = [o.strip() for o in out.get("opciones") or [] if o and o.strip()]
     cotizados = COTIZADOS.pop(wa_id, {})
@@ -755,16 +765,26 @@ def _handle_guest_message(con, wa_id, texto, msg_id, ts):
     con.commit()
     # Solo se avisa al equipo por presencia física o posible reservación (regla de Cacho).
     out["escalar"] = out.get("tipo_aviso") in ("presencia_fisica", "posible_reservacion")
-    if out["escalar"] and prop == "Desconocida":
-        # No se sabe la propiedad: el asistente pregunta ciudad/dirección y el aviso espera hasta saberla.
-        PENDIENTES[wa_id] = (out["motivo_escalar"] or "Requiere atención", texto)
-        log.info("Aviso pendiente para %s hasta saber la propiedad", wa_id)
-    elif out["escalar"]:
+    d = DATOS.setdefault(wa_id, {"nombre": "", "hospedado": False})
+    if (out.get("nombre_reservacion") or "").strip():
+        d["nombre"] = out["nombre_reservacion"].strip()
+    if out.get("hospedado_ahora"):
+        d["hospedado"] = True
+    # Presencia física: solo con propiedad, número de espacio, nombre de la reservación y hospedado ahora.
+    completo = prop != "Desconocida" and bool(depto) and bool(d["nombre"]) and d["hospedado"]
+    if out.get("tipo_aviso") == "posible_reservacion":
         PENDIENTES.pop(wa_id, None)
-        notify_staff(prop, depto, wa_id, out["motivo_escalar"] or "Requiere atención", texto)
-    elif prop != "Desconocida" and wa_id in PENDIENTES:
+        if prop != "Desconocida":
+            notify_staff(prop, depto, wa_id, out["motivo_escalar"] or "Posible reservación", texto)
+    elif out.get("tipo_aviso") == "presencia_fisica" and not completo:
+        PENDIENTES[wa_id] = (out["motivo_escalar"] or "Requiere atención", texto)
+        log.info("Aviso pendiente para %s: faltan datos (espacio/nombre/hospedado)", wa_id)
+    elif out.get("tipo_aviso") == "presencia_fisica":
+        PENDIENTES.pop(wa_id, None)
+        notify_staff(prop, depto, wa_id, f"{out['motivo_escalar'] or 'Requiere atención'} (reservación: {d['nombre']})", texto)
+    elif completo and wa_id in PENDIENTES:
         motivo, ultimo = PENDIENTES.pop(wa_id)
-        notify_staff(prop, depto, wa_id, motivo, f"{ultimo} / {texto}")
+        notify_staff(prop, depto, wa_id, f"{motivo} (reservación: {d['nombre']})", f"{ultimo} / {texto}")
 
 
 def handle_echo(to_wa_id, texto, msg_id):
