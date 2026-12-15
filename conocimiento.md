@@ -25,7 +25,7 @@ Total: 42 anuncios en Airbnb, que en realidad son **5 propiedades** (varios anun
 **Código de la puerta principal:** NUNCA se da por WhatsApp. Se envía solo por mensaje de Airbnb justo a la llegada del huésped.
 **Acceso:** puerta principal con código general (lo envía el equipo; el asistente NO lo da). Cada departamento tiene caja de seguridad de llaves "entrando a tu derecha" con combinación propia que se envía por reservación (cambia; el asistente NO debe inventarla).
 También: Elena o Roberto pueden recibir en persona en horario laboral; código de puerta se envía el día de llegada a la 1 p.m.
-**Vigilancia:** módulo en el Patio Morado (foto: https://imgur.com/a/2RPUxQz), con la Sra. Ángeles de 7:00 p.m. a 7:00 a.m. (toallas extra, equipaje). En cualquier otro horario hay personal de limpieza o mantenimiento en la casona a quien pueden preguntar.
+**Vigilancia:** módulo en el Patio Morado (foto: https://imgur.com/a/2RPUxQz), con la Sra. Ángeles de 7:00 p.m. a 7:00 a.m. (toallas extra, equipaje). En cualquier otro horario pueden preguntar a alguien del Staff en la casona.
 **Equipo:** Elena (coanfitriona), Roberto, Mariana, María.
 **Equipaje:** se resguarda desde 9:00 a.m. si aún no llega, y hasta 5:30 p.m. si ya está hospedado (solo el que aplique). Llaves al salir: en la caja de llaves de la entrada.
 **Limpieza:** incluida SOLO al final. Limpieza extra con cambio de sábanas y toallas: $250 MXN por ocasión, avisar un día antes, se hace entre 3 y 4 p.m.
