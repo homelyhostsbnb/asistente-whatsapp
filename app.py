@@ -22,6 +22,7 @@ import re
 import logging
 import os
 import sqlite3
+import threading
 import time
 from contextlib import closing
 from datetime import datetime
@@ -69,6 +70,10 @@ Aldea Villas, las casas en Cancún: Robalo 14/15/16 y N23 Naranja; y Amira, en T
 Usa estos nombres de marca al hablar con los huéspedes. Para Puebla di "Uva Poniente Casona Boutique" y menciónalo UNA SOLA VEZ
 en toda la conversación (revisa el historial: si ya lo dijiste, no lo repitas; refiérete al lugar sin nombrarlo, p. ej. "aquí",
 "tu espacio", "la casona").
+NUNCA repitas un mensaje que ya enviaste en la conversación (sonarías a robot). Si el huésped manda varios mensajes seguidos
+(p. ej. "Puebla Eduardo 15" y luego "Buenas tardes"), contéstalos todos en UNA sola respuesta. Si ya le diste la bienvenida y
+vuelve a saludar, responde solo con un saludo corto y natural (p. ej. "¡Buenas tardes, Eduardo! Dime, ¿en qué te ayudo? 😊"),
+sin repetir la bienvenida ni la liga.
 
 OBJETIVO DE NEGOCIO (Puebla): que reserven DIRECTO en uvaponiente.com (sin comisiones de Airbnb).
 - Su reservación activa de Airbnb no se toca: se queda en Airbnb.
@@ -761,6 +766,30 @@ def _handle_guest_message(con, wa_id, texto, msg_id, ts):
         return
     if not save_msg(con, wa_id, "huesped", texto, msg_id, ts):
         return
+    # Si el huésped manda varios mensajes seguidos, se espera un momento y se contesta UNA vez a todos juntos.
+    if DEBOUNCE_SECONDS:
+        time.sleep(DEBOUNCE_SECONDS)
+    if ULTIMO_MSG.get(wa_id) not in (None, msg_id):
+        log.info("%s mandó otro mensaje; se contesta todo junto en el último", wa_id)
+        return
+    with _lock(wa_id):
+        if ULTIMO_MSG.get(wa_id) not in (None, msg_id):
+            return
+        _responder(con, wa_id, texto)
+
+
+ULTIMO_MSG = {}  # wa_id -> id del último mensaje recibido (se marca al llegar al webhook)
+DEBOUNCE_SECONDS = float(os.environ.get("DEBOUNCE_SECONDS", "6"))
+_LOCKS = {}
+_LOCKS_GUARD = threading.Lock()
+
+
+def _lock(wa_id):
+    with _LOCKS_GUARD:
+        return _LOCKS.setdefault(wa_id, threading.Lock())
+
+
+def _responder(con, wa_id, texto):
     row = con.execute("SELECT propiedad, departamento, humano_ts FROM contactos WHERE wa_id=?", (wa_id,)).fetchone()
     humano_ts = row[2] if row else None
     if not BOT_ENABLED or not (PILOT_ALL or wa_id in PILOT):
@@ -912,6 +941,8 @@ async def webhook(secret: str, request: Request, tasks: BackgroundTasks):
                     tasks.add_task(aviso_llamada, sender, m.get("id"))
                     continue
                 texto = message_text(m)
+                if sender not in HOSTS and (texto or "").strip().lower() not in RESET_WORDS:
+                    ULTIMO_MSG[sender] = m.get("id")
                 if sender in HOSTS:
                     with closing(db()) as con:
                         con.execute("INSERT INTO retro (wa_id, texto, ts) VALUES (?,?,?)", (sender, texto, time.time()))
