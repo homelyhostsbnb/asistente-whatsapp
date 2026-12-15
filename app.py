@@ -862,6 +862,21 @@ def message_text(m):
     return f"[Mensaje de tipo {t}]"
 
 
+LLAMADAS_AVISADAS = {}  # wa_id -> ts (un aviso cada 30 min como máximo)
+TEXTO_LLAMADA = ("¡Hola! 👋 Por este medio no podemos tomar llamadas, pero con gusto te atendemos por mensaje de texto. "
+                 "Cuéntanos, ¿en qué te podemos ayudar?")
+
+
+def aviso_llamada(wa_id, call_id=None):
+    if not wa_id or time.time() - LLAMADAS_AVISADAS.get(wa_id, 0) < 1800:
+        return
+    LLAMADAS_AVISADAS[wa_id] = time.time()
+    if send_text(wa_id, TEXTO_LLAMADA):
+        with closing(db()) as con:
+            save_msg(con, wa_id, "bot", TEXTO_LLAMADA)
+    log.info("Llamada de %s: se envió aviso para escribir por texto", wa_id)
+
+
 @app.post("/webhook/{secret}")
 async def webhook(secret: str, request: Request, tasks: BackgroundTasks):
     if not WEBHOOK_SECRET or secret != WEBHOOK_SECRET:
@@ -876,12 +891,25 @@ async def webhook(secret: str, request: Request, tasks: BackgroundTasks):
                     con.execute("INSERT INTO crudo (tipo, payload, ts) VALUES (?,?,?)", (field, json.dumps(value), time.time()))
                     con.commit()
                 continue
+            if field == "calls":
+                # Solo llega si Meta habilita llamadas por API para este número (con coexistencia hoy no llegan).
+                for call in value.get("calls", []):
+                    if call.get("from") and call.get("event") in (None, "connect", "terminate"):
+                        tasks.add_task(aviso_llamada, call["from"], call.get("id"))
+                continue
+            if field not in ("messages",):
+                with closing(db()) as con:  # se guarda para revisar eventos nuevos
+                    con.execute("INSERT INTO crudo (tipo, payload, ts) VALUES (?,?,?)", (field, json.dumps(value)[:20000], time.time()))
+                    con.commit()
             if field == "smb_message_echoes":
                 for m in value.get("message_echoes", []):
                     tasks.add_task(handle_echo, m.get("to"), message_text(m), m.get("id"))
                 continue
             for m in value.get("messages", []):
                 sender = m.get("from")
+                if m.get("type") in ("call", "voice_call", "video_call", "missed_call"):
+                    tasks.add_task(aviso_llamada, sender, m.get("id"))
+                    continue
                 texto = message_text(m)
                 if sender in HOSTS:
                     with closing(db()) as con:
