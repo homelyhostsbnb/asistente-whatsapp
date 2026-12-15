@@ -897,7 +897,7 @@ async def webhook(secret: str, request: Request, tasks: BackgroundTasks):
                     if call.get("from") and call.get("event") in (None, "connect", "terminate"):
                         tasks.add_task(aviso_llamada, call["from"], call.get("id"))
                 continue
-            if field not in ("messages",):
+            if field not in ("messages", "smb_message_echoes"):
                 with closing(db()) as con:  # se guarda para revisar eventos nuevos
                     con.execute("INSERT INTO crudo (tipo, payload, ts) VALUES (?,?,?)", (field, json.dumps(value)[:20000], time.time()))
                     con.commit()
@@ -1114,4 +1114,16 @@ def health():
             "reservas_web": "activo" if RESERVAS.WEB_SECRET else "falta WEB_SECRET",
             "plantillas_reserva": {n: template_status(n) for n in RESERVAS.TEMPLATES},
             "gmail": GMAIL_STATUS,
-            "avisos_a": {k: len(staff_for(k)) for k in STAFF}}
+            "avisos_a": {k: len(staff_for(k)) for k in STAFF},
+            "llamadas_avisadas": len(LLAMADAS_AVISADAS),
+            "eventos_recientes": eventos_recientes()}
+
+
+def eventos_recientes():
+    # Solo tipo y hora (sin contenido) de los últimos eventos de Meta que no son mensajes normales.
+    try:
+        with closing(db()) as con:
+            rows = con.execute("SELECT tipo, ts FROM crudo ORDER BY id DESC LIMIT 10").fetchall()
+        return [f"{t} {time.strftime('%Y-%m-%d %H:%M', time.gmtime(ts - 5 * 3600))}" for t, ts in rows]
+    except Exception:
+        return []
