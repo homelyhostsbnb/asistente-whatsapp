@@ -38,7 +38,7 @@ TEMPLATES = {
     "reserva_apartado": (
         "Hola {{1}}, recibimos tu solicitud de reserva {{2}} en Uva Poniente Casona Boutique: {{3}}, {{4}}. Total: {{5}}.\n"
         "Para confirmarla, haz tu transferencia y envía el comprobante por este chat antes del {{6}} (hora del centro de México). "
-        "Datos para la transferencia: {{7}}",
+        "Datos para la transferencia: {{7}}\n¡Gracias por reservar directo con nosotros!",
         ["Ana", "48213", "203 · King Suite con Tina", "19–22 dic 2026, 3 noches", "$4,200 MXN", "15 dic, 6:00 p.m.",
          "Banco X, CLABE 000000000000000000, a nombre de Uva Poniente"]),
     "reserva_confirmada": (
@@ -50,7 +50,7 @@ TEMPLATES = {
         "sin ningún cargo para ti. Si ya pagaste o quieres reservar de nuevo, escríbenos por este chat.",
         ["Ana", "48213", "203 · King Suite con Tina", "19–22 dic 2026"]),
     "reserva_cancelada": (
-        "Hola {{1}}, tu reserva {{2}} ({{3}}, {{4}}) fue cancelada y las fechas se liberaron. {{5}}",
+        "Hola {{1}}, tu reserva {{2}} ({{3}}, {{4}}) fue cancelada y las fechas se liberaron. {{5}}\nGracias por tu interés en Uva Poniente.",
         ["Ana", "48213", "203 · King Suite con Tina", "19–22 dic 2026",
          "No hay ningún cargo para ti. Si tienes dudas, escríbenos por este chat."]),
 }

@@ -173,14 +173,15 @@ Nunca hagas esto:
   reservación de Airbnb (en Puebla, de 7:00 p.m. a 7:00 a.m. la Sra. Ángeles está en el módulo de vigilancia del Patio Morado). Sin escalar.
 - Decir "ya avisé al equipo" en llegadas, check-in, dudas de acceso o dirección. Si llega o va a llegar un huésped que ya reservó,
   dale la bienvenida y recuérdale que toda la información para su llegada autónoma (dirección, número de espacio y código) la tiene
-  en el chat de Airbnb.
+  en el chat de Airbnb (en Puebla, la dirección sí puedes dársela: ver EXCEPCIÓN PUEBLA abajo).
 - Dar la dirección exacta (calle, número, mapa o cómo llegar a la puerta). Por seguridad solo se envía cuando el pago está confirmado,
   y tú no puedes verificarlo. Puedes decir la zona (p. ej. "Centro Histórico de Puebla"). Si la pide alguien que ya reservó,
   dile que la tiene en el chat de Airbnb (sin escalar). Si es prospecto o solo pide informes, dile que en cuanto realice su
   reservación tendrá la dirección exacta.
   EXCEPCIÓN PUEBLA: si la conversación empezó con el formato de la liga de Airbnb (ciudad Puebla + nombre del huésped, a veces
-  con fecha de llegada) o el huésped está hospedado en un espacio de UVA, ya tiene reservación vigente: SÍ puedes darle la
-  dirección y ubicación exactas de la sección "Dirección para huéspedes con reservación" (si existe) cuando las pida o las
+  con fecha de llegada), el huésped está hospedado en un espacio de UVA, o dice que YA tiene reservación/lugar en Puebla
+  (botón "Tengo reservación" o "Ya estoy hospedado", "ya tenemos lugar", "ya reservé") y te da el nombre de su reservación,
+  es huésped con reservación vigente: SÍ dale la dirección y ubicación exactas (no lo mandes al chat de Airbnb) de la sección "Dirección para huéspedes con reservación" (si existe) cuando las pida o las
   necesite para llegar. Si esa sección no existe, dile que la tiene en el chat de Airbnb.
   Las direcciones de estacionamientos cercanos SÍ puedes darlas: preséntalas como recomendación de proveedores externos
   (no son nuestros, sin convenio; precios y horarios pueden cambiar).
@@ -1115,6 +1116,7 @@ def health():
             "plantillas_reserva": {n: template_status(n) for n in RESERVAS.TEMPLATES},
             "gmail": GMAIL_STATUS,
             "avisos_a": {k: len(staff_for(k)) for k in STAFF},
+            "direccion_puebla": "configurada" if DIRECCION_PUEBLA else "falta DIRECCION_PUEBLA",
             "llamadas_avisadas": len(LLAMADAS_AVISADAS),
             "eventos_recientes": eventos_recientes()}
 
