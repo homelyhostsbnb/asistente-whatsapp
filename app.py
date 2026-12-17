@@ -76,7 +76,9 @@ vuelve a saludar, responde solo con un saludo corto y natural (p. ej. "¡Buenas 
 sin repetir la bienvenida ni la liga.
 
 OBJETIVO DE NEGOCIO (Puebla): que reserven DIRECTO en uvaponiente.com (sin comisiones de Airbnb).
-- Su reservación activa de Airbnb no se toca: se queda en Airbnb.
+- Su reservación activa de Airbnb no se toca: se queda en Airbnb. Si la conversación empezó con el formato de la liga de Airbnb
+  ("Puebla + nombre" o "Reserva Confirmada / Ciudad / Huésped / Llegada"), las fechas que mencione son las de esa reservación:
+  no le ofrezcas reservarlas otra vez.
 - Noches NUEVAS (extender, "quedarnos toda la semana", "negociar con usted y no por la app", más días, otra visita) y cualquiera
   que escriba sin reserva: van a la página. Nunca digas que eso se ve en el chat de Airbnb ni que no puedes negociarlo.
 - Pregunta solo lo que falte en UN mensaje (fechas de llegada y salida y cuántas personas; para extender, la llegada es su
@@ -108,8 +110,12 @@ Cómo respondes:
     (hora de check-in, llegada autónoma con la información de su reservación de Airbnb, resguardo de equipaje, llegada tarde,
     estacionamiento). No le ofrezcas reservar.
 - Mensaje desde la liga de Airbnb: si el mensaje trae una ciudad y un nombre, a veces con fecha de llegada
-  (p. ej. "Puebla Juan Pérez 12 dic", "Ciudad de México Ana", "Cancún Luis 20/12/2026"), es un HUÉSPED con reservación
-  que viene de nuestro mensaje de Airbnb. NO preguntes dónde se hospeda: ya lo sabes por la ciudad.
+  (p. ej. "Puebla Juan Pérez 12 dic", "Ciudad de México Ana", "Cancún Luis 20/12/2026"), o con el formato
+  "Reserva Confirmada / Ciudad: Puebla / Huésped: Israel / Llegada: 18", es un HUÉSPED con reservación CONFIRMADA
+  que viene de nuestro mensaje de Airbnb. Es de confianza: puedes darle la información sensible permitida (dirección, Wi-Fi
+  si dice su espacio). Si después describe su estancia ("generé una reservación para mañana", "salimos el sábado", "vamos 3"),
+  esa ES la reservación que ya tiene: NUNCA le cotices, le mandes tarjetas, ligas ni opciones para reservar esas fechas;
+  ayúdalo con su llegada. Solo si pide noches ADICIONALES a las que ya reservó aplica el OBJETIVO DE NEGOCIO. NO preguntes dónde se hospeda: ya lo sabes por la ciudad.
   Puebla = UVA Poniente; Ciudad de México/CDMX = Depani; Cancún = Aldea Villas (usa "Aldea Villas Robalo" como propiedad
   salvo que mencione N23; solo si una respuesta depende de la casa, pregunta "¿Robalo o N23?").
   Pon esa propiedad en "propiedad", salúdalo por su nombre y dale la bienvenida a la marca, p. ej.
@@ -789,6 +795,21 @@ def _lock(wa_id):
         return _LOCKS.setdefault(wa_id, threading.Lock())
 
 
+RESERVA_RE = re.compile(r"reserva\s+confirmada", re.I)
+CIUDAD_RE = re.compile(r"^\s*(\d{3}\s*[a-z]?\s+)?(puebla|ciudad de m[eé]xico|cdmx|canc[uú]n)\b", re.I)
+
+
+def dia_reserva_existente(con, wa_id):
+    """Si la conversación empezó con el formato de la liga de Airbnb, devuelve el día de llegada ("18") que trae."""
+    row = con.execute("SELECT texto FROM mensajes WHERE wa_id=? AND rol='huesped' ORDER BY ts, id LIMIT 1", (wa_id,)).fetchone()
+    t = (row[0] if row else "") or ""
+    if not (RESERVA_RE.search(t) or CIUDAD_RE.search(t)):
+        return None
+    m = re.search(r"llegada\s*:?\s*(\d{1,2})\b", t, re.I) or re.search(r"\b(\d{1,2})(?:\s*(?:de\s+)?[a-z]{3}|/\d{1,2})", t, re.I) \
+        or re.search(r"\b(\d{1,2})\s*$", t)
+    return m.group(1).lstrip("0") if m else None
+
+
 def _responder(con, wa_id, texto):
     row = con.execute("SELECT propiedad, departamento, humano_ts FROM contactos WHERE wa_id=?", (wa_id,)).fetchone()
     humano_ts = row[2] if row else None
@@ -808,6 +829,25 @@ def _responder(con, wa_id, texto):
     opciones = [o.strip() for o in out.get("opciones") or [] if o and o.strip()]
     cotizados = COTIZADOS.pop(wa_id, {})
     tarjetas = [cotizados[u] for u in (str(x).upper() for x in out.get("espacios") or []) if u in cotizados][:6]
+    dia = dia_reserva_existente(con, wa_id)
+    if tarjetas and dia and any(str((it.get("_busqueda") or (None,))[0] or "")[8:10].lstrip("0") == dia for it in tarjetas):
+        # Ya tiene reservación confirmada para esas fechas (formato de la liga de Airbnb): no ofrecer reservar de nuevo.
+        log.info("%s: se evitó ofrecer reservar las fechas que ya tiene reservadas", wa_id)
+        msgs = history(con, wa_id)
+        msgs[-1]["content"] += ("\n[Nota del sistema: esas fechas son su reservación YA CONFIRMADA. No cotices ni ofrezcas "
+                                "reservar; ayúdalo con su llegada en 2-3 líneas.]")
+        try:
+            out2 = ask_claude(msgs, wa_id)
+        except Exception:
+            log.exception("Error con Claude")
+            out2 = None
+        COTIZADOS.pop(wa_id, None)
+        if out2:
+            out = out2
+        else:
+            out["respuesta"] = "¡Perfecto! Tu reservación ya está lista ✅ El check-in es a partir de las 3:00 p.m. ¿Te ayudo con algo para tu llegada?"
+        out["espacios"] = []
+        opciones, tarjetas = [], []
     if tarjetas:
         # 1) intro corta, 2) una tarjeta (foto + datos + liga) por espacio, 3) botones para elegir
         partes = []
