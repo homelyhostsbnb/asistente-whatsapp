@@ -28,6 +28,7 @@ from contextlib import closing
 from datetime import datetime
 from zoneinfo import ZoneInfo
 from pathlib import Path
+from urllib.parse import unquote
 
 import anthropic
 import httpx2 as httpx
@@ -917,10 +918,23 @@ def handle_echo(to_wa_id, texto, msg_id):
         con.commit()
 
 
+_PCT = re.compile(r"%(25)?(20|0A|0D|3A|2C|2F|C3%(25)?[89AB][0-9A-F])", re.I)
+
+
+def decodificar_url(texto):
+    """Si el mensaje llegó con codificación de URL (p. ej. "Reserva%20Confirmada%0ACiudad:%20Puebla"),
+    lo convierte en texto normal con renglones. Pasa varias veces por si viene codificado dos veces."""
+    for _ in range(3):
+        if not texto or not _PCT.search(texto):
+            break
+        texto = unquote(texto.replace("+", "%2B"))
+    return texto
+
+
 def message_text(m):
     t = m.get("type")
     if t == "text":
-        return m["text"]["body"]
+        return decodificar_url(m["text"]["body"])
     if t == "button":
         return m["button"].get("text", "")
     if t == "interactive":
