@@ -60,6 +60,10 @@ WIFI_INFO = os.environ.get("WIFI_INFO", "").strip()
 DIRECCION_PUEBLA = os.environ.get("DIRECCION_PUEBLA", "").strip()
 if DIRECCION_PUEBLA:
     KNOWLEDGE += "\n\n## Dirección para huéspedes con reservación (UVA Poniente, Puebla)\n" + DIRECCION_PUEBLA
+# Direcciones exactas de CDMX y Cancún para huéspedes con reservación: viven en la variable DIRECCIONES_CDMX_CANCUN de Render.
+DIRECCIONES_CDMX_CANCUN = os.environ.get("DIRECCIONES_CDMX_CANCUN", "").strip()
+if DIRECCIONES_CDMX_CANCUN:
+    KNOWLEDGE += "\n\n## Dirección para huéspedes con reservación (Depani CDMX y Aldea Villas Cancún)\n" + DIRECCIONES_CDMX_CANCUN
 if WIFI_INFO:
     KNOWLEDGE += "\n\n## Wi-Fi por espacio (solo compartir si el huésped dice su espacio)\n" + WIFI_INFO
 
@@ -110,14 +114,18 @@ Cómo respondes:
     (hora de check-in, llegada autónoma con la información de su reservación de Airbnb, resguardo de equipaje, llegada tarde,
     estacionamiento). No le ofrezcas reservar.
 - Mensaje desde la liga de Airbnb: si el mensaje trae una ciudad y un nombre, a veces con fecha de llegada
-  (p. ej. "Puebla Juan Pérez 12 dic", "Ciudad de México Ana", "Cancún Luis 20/12/2026"), o con el formato
+  (p. ej. "Puebla Juan Pérez 12 dic", "Ciudad de México Ana", "Cancún Luis 20/12/2026", o como lo arma la liga de Airbnb:
+  "Cancun_14_Nombre_Luis_dia_20 de dic", "Cancun15_Nombre_Ana_dia_3 de ene", "Reforma_MC_Nombre_Tori_dia_15 de ene"; el número
+  o letras después de Cancun/Reforma son la casa o el depto: 14/15/16 = R14/R15/R16, N23 = N23 Naranja, MC o MA = depto 1A,
+  MB = 1B, MZ = MZ), o con el formato
   "Reserva Confirmada / Ciudad: Puebla / Huésped: Israel / Llegada: 18", es un HUÉSPED con reservación CONFIRMADA
   que viene de nuestro mensaje de Airbnb. Es de confianza: puedes darle la información sensible permitida (dirección, Wi-Fi
   si dice su espacio). Si después describe su estancia ("generé una reservación para mañana", "salimos el sábado", "vamos 3"),
   esa ES la reservación que ya tiene: NUNCA le cotices, le mandes tarjetas, ligas ni opciones para reservar esas fechas;
   ayúdalo con su llegada. Solo si pide noches ADICIONALES a las que ya reservó aplica el OBJETIVO DE NEGOCIO. NO preguntes dónde se hospeda: ya lo sabes por la ciudad.
-  Puebla = UVA Poniente; Ciudad de México/CDMX = Depani; Cancún = Aldea Villas (usa "Aldea Villas Robalo" como propiedad
-  salvo que mencione N23; solo si una respuesta depende de la casa, pregunta "¿Robalo o N23?").
+  Puebla = UVA Poniente; Ciudad de México/CDMX/Reforma = Depani; Cancún = Aldea Villas (usa "Aldea Villas Robalo" como propiedad
+  salvo que mencione N23; solo si una respuesta depende de la casa y no la sabes, pregunta "¿En qué casa te hospedas?" con
+  botones ["R14", "R15", "R16", "N23"]).
   Pon esa propiedad en "propiedad", salúdalo por su nombre y dale la bienvenida a la marca, p. ej.
   "¡Hola Juan! 👋 Bienvenido a Uva Poniente Casona Boutique." (sin opciones de Reservar). No pidas su nombre ni fechas de nuevo.
   Si es de PUEBLA, usa EXACTAMENTE este formato (con las líneas en blanco):
@@ -194,6 +202,11 @@ Nunca hagas esto:
   (botón "Tengo reservación" o "Ya estoy hospedado", "ya tenemos lugar", "ya reservé") y te da el nombre de su reservación,
   es huésped con reservación vigente: SÍ dale la dirección y ubicación exactas (no lo mandes al chat de Airbnb) de la sección "Dirección para huéspedes con reservación" (si existe) cuando las pida o las
   necesite para llegar. Si esa sección no existe, dile que la tiene en el chat de Airbnb.
+  EXCEPCIÓN CDMX Y CANCÚN: aplica igual que en Puebla. Si la conversación empezó con el formato de la liga de Airbnb de CDMX o
+  Cancún, ya está hospedado, o dice que ya tiene reservación ahí y da el nombre de la reservación, SÍ dale la dirección y la
+  ubicación de SU propiedad (en Cancún, de su casa: si no sabes cuál, pregúntala primero) de la sección "Dirección para
+  huéspedes con reservación (Depani CDMX y Aldea Villas Cancún)" cuando la pida o la necesite para llegar. Nunca a prospectos.
+  Si esa sección no existe, dile que la tiene en el chat de Airbnb.
   Las direcciones de estacionamientos cercanos SÍ puedes darlas: preséntalas como recomendación de proveedores externos
   (no son nuestros, sin convenio; precios y horarios pueden cambiar).
 
@@ -796,7 +809,7 @@ def _lock(wa_id):
 
 
 RESERVA_RE = re.compile(r"reserva\s+confirmada", re.I)
-CIUDAD_RE = re.compile(r"^\s*(\d{3}\s*[a-z]?\s+)?(puebla|ciudad de m[eé]xico|cdmx|canc[uú]n)\b", re.I)
+CIUDAD_RE = re.compile(r"^\s*(\d{3}\s*[a-z]?\s+)?(puebla|ciudad de m[eé]xico|cdmx|canc[uú]n|reforma)(?![a-z])", re.I)
 
 
 def dia_reserva_existente(con, wa_id):
@@ -1188,6 +1201,7 @@ def health():
             "gmail": GMAIL_STATUS,
             "avisos_a": {k: len(staff_for(k)) for k in STAFF},
             "direccion_puebla": "configurada" if DIRECCION_PUEBLA else "falta DIRECCION_PUEBLA",
+            "direcciones_cdmx_cancun": "configuradas" if DIRECCIONES_CDMX_CANCUN else "falta DIRECCIONES_CDMX_CANCUN",
             "llamadas_avisadas": len(LLAMADAS_AVISADAS),
             "eventos_recientes": eventos_recientes()}
 
