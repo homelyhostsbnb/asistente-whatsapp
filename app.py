@@ -121,7 +121,8 @@ Cómo respondes:
   MB = 1B, MZ = MZ), o con el formato
   "Reserva Confirmada / Ciudad: Puebla / Huésped: Israel / Llegada: 18" (o en una sola línea con guiones bajos:
   "Reserva_Confirmada_Puebla_Loft_101_Maximiliano"; Loft/Hab = su espacio), o "¡Hola! Soy Maximiliano, tengo una
-  reserva confirmada en Puebla (Loft 101)." (sale de nuestra liga de Airbnb), es un HUÉSPED con reservación CONFIRMADA
+  reserva confirmada en Puebla (Loft 101). Llego el 21 de diciembre." (sale de nuestra liga de Airbnb; "Llego el día 21" =
+  día 21 del mes más próximo; si falta el loft/habitación o la llegada y los necesitas, pregúntaselo en una línea), es un HUÉSPED con reservación CONFIRMADA
   que viene de nuestro mensaje de Airbnb. Es de confianza: puedes darle la información sensible permitida (dirección, Wi-Fi
   si dice su espacio). Si después describe su estancia ("generé una reservación para mañana", "salimos el sábado", "vamos 3"),
   esa ES la reservación que ya tiene: NUNCA le cotices, le mandes tarjetas, ligas ni opciones para reservar esas fechas;
@@ -1206,19 +1207,36 @@ def _param_liga(v, maximo=40):
     return re.sub(r"\s+", " ", re.sub(r"[^\w .,#()-]", "", v)).strip()[:maximo]
 
 
+_MESES = {"ene": "enero", "feb": "febrero", "mar": "marzo", "abr": "abril", "may": "mayo", "jun": "junio",
+          "jul": "julio", "ago": "agosto", "sep": "septiembre", "oct": "octubre", "nov": "noviembre", "dic": "diciembre"}
+
+
+def _fecha_liga(d):
+    """'21 de dic de 2026' -> '21 de diciembre'. Si la liga se cortó en el primer espacio solo llega '21' -> 'día 21'."""
+    d = _param_liga(d, 30).lower()
+    m = re.match(r"(\d{1,2})(?:\D+([a-zé]{3}))?", d)
+    if not m or not 1 <= int(m.group(1)) <= 31:
+        return ""
+    mes = _MESES.get((m.group(2) or "")[:3])
+    return f"{int(m.group(1))} de {mes}" if mes else f"día {int(m.group(1))}"
+
+
 @app.get("/wa")
-def liga_whatsapp(n: str = "", c: str = "", l: str = "", h: str = ""):
-    """Liga para los mensajes de Airbnb: /wa?c=Puebla&l=101&n=Maximiliano (l = Loft, h = Habitación).
-    Airbnb vuelve a codificar las ligas wa.me (el huésped veía %20), así que esta página arma el texto
-    bien codificado y redirige a WhatsApp. Solo redirige a nuestro número."""
+def liga_whatsapp(n: str = "", c: str = "", l: str = "", h: str = "", d: str = ""):
+    """Liga para los mensajes de Airbnb: /wa?c=Puebla&l=101&n=Maximiliano&d=21 de dic de 2026
+    (l = Loft, h = Habitación, d = llegada). Airbnb vuelve a codificar las ligas wa.me (el huésped veía %20),
+    así que esta página arma el texto bien codificado y redirige a WhatsApp. Solo redirige a nuestro número.
+    Las variables de Airbnb con espacios cortan la liga en el primer espacio, por eso n y d van al final:
+    con "José Luis" llega solo "José" (y se pierde la fecha); con la fecha llega solo el día."""
     from urllib.parse import quote
     from fastapi.responses import RedirectResponse
     nombre, ciudad, espacio = _param_liga(n), _param_liga(c) or "Puebla", _param_liga(l, 15)
-    habitacion = _param_liga(h, 15)
+    habitacion, llegada = _param_liga(h, 15), _fecha_liga(d)
     texto = "¡Hola!"
     texto += f" Soy {nombre}," if nombre else ""
     texto += f" tengo una reserva confirmada en {ciudad}"
     texto += f" (Loft {espacio})." if espacio else f" (Habitación {habitacion})." if habitacion else "."
+    texto += f" Llego el {llegada}." if llegada else ""
     return RedirectResponse(f"https://wa.me/{WA_NUMERO_LIGA}?text={quote(texto)}", status_code=302)
 
 
