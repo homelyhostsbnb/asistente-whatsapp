@@ -1207,17 +1207,18 @@ def _param_liga(v, maximo=40):
 
 
 @app.get("/wa")
-def liga_whatsapp(n: str = "", c: str = "", l: str = ""):
-    """Liga para los mensajes de Airbnb: /wa?c=Puebla&l=101&n=Maximiliano.
+def liga_whatsapp(n: str = "", c: str = "", l: str = "", h: str = ""):
+    """Liga para los mensajes de Airbnb: /wa?c=Puebla&l=101&n=Maximiliano (l = Loft, h = Habitación).
     Airbnb vuelve a codificar las ligas wa.me (el huésped veía %20), así que esta página arma el texto
     bien codificado y redirige a WhatsApp. Solo redirige a nuestro número."""
     from urllib.parse import quote
     from fastapi.responses import RedirectResponse
     nombre, ciudad, espacio = _param_liga(n), _param_liga(c) or "Puebla", _param_liga(l, 15)
+    habitacion = _param_liga(h, 15)
     texto = "¡Hola!"
     texto += f" Soy {nombre}," if nombre else ""
     texto += f" tengo una reserva confirmada en {ciudad}"
-    texto += f" (Loft {espacio})." if espacio else "."
+    texto += f" (Loft {espacio})." if espacio else f" (Habitación {habitacion})." if habitacion else "."
     return RedirectResponse(f"https://wa.me/{WA_NUMERO_LIGA}?text={quote(texto)}", status_code=302)
 
 
