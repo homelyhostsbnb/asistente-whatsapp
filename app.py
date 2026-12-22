@@ -1222,20 +1222,21 @@ def _fecha_liga(d):
 
 
 @app.get("/wa")
-def liga_whatsapp(n: str = "", c: str = "", l: str = "", h: str = "", d: str = ""):
+def liga_whatsapp(n: str = "", c: str = "", l: str = "", h: str = "", p: str = "", d: str = ""):
     """Liga para los mensajes de Airbnb: /wa?c=Puebla&l=101&n=Maximiliano&d=21 de dic de 2026
-    (l = Loft, h = Habitación, d = llegada). Airbnb vuelve a codificar las ligas wa.me (el huésped veía %20),
+    (l = Loft, h = Habitación, p = Departamento, d = llegada). Airbnb vuelve a codificar las ligas wa.me (el huésped veía %20),
     así que esta página arma el texto bien codificado y redirige a WhatsApp. Solo redirige a nuestro número.
     Las variables de Airbnb con espacios cortan la liga en el primer espacio, por eso n y d van al final:
     con "José Luis" llega solo "José" (y se pierde la fecha); con la fecha llega solo el día."""
     from urllib.parse import quote
     from fastapi.responses import RedirectResponse
     nombre, ciudad, espacio = _param_liga(n), _param_liga(c) or "Puebla", _param_liga(l, 15)
-    habitacion, llegada = _param_liga(h, 15), _fecha_liga(d)
+    habitacion, depto, llegada = _param_liga(h, 15), _param_liga(p, 15), _fecha_liga(d)
     texto = "¡Hola!"
     texto += f" Soy {nombre}," if nombre else ""
     texto += f" tengo una reserva confirmada en {ciudad}"
-    texto += f" (Loft {espacio})." if espacio else f" (Habitación {habitacion})." if habitacion else "."
+    tipo, num = ("Loft", espacio) if espacio else ("Habitación", habitacion) if habitacion else ("Departamento", depto)
+    texto += f" ({tipo} {num})." if num else "."
     texto += f" Llego el {llegada}." if llegada else ""
     return RedirectResponse(f"https://wa.me/{WA_NUMERO_LIGA}?text={quote(texto)}", status_code=302)
 
