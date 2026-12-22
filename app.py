@@ -120,7 +120,8 @@ Cómo respondes:
   o letras después de Cancun/Reforma son la casa o el depto: 14/15/16 = R14/R15/R16, N23 = N23 Naranja, MC o MA = depto 1A,
   MB = 1B, MZ = MZ), o con el formato
   "Reserva Confirmada / Ciudad: Puebla / Huésped: Israel / Llegada: 18" (o en una sola línea con guiones bajos:
-  "Reserva_Confirmada_Puebla_Loft_101_Maximiliano"; Loft/Hab = su espacio), es un HUÉSPED con reservación CONFIRMADA
+  "Reserva_Confirmada_Puebla_Loft_101_Maximiliano"; Loft/Hab = su espacio), o "¡Hola! Soy Maximiliano, tengo una
+  reserva confirmada en Puebla (Loft 101)." (sale de nuestra liga de Airbnb), es un HUÉSPED con reservación CONFIRMADA
   que viene de nuestro mensaje de Airbnb. Es de confianza: puedes darle la información sensible permitida (dirección, Wi-Fi
   si dice su espacio). Si después describe su estancia ("generé una reservación para mañana", "salimos el sábado", "vamos 3"),
   esa ES la reservación que ya tiene: NUNCA le cotices, le mandes tarjetas, ligas ni opciones para reservar esas fechas;
@@ -1195,6 +1196,29 @@ async def web_reserva(request: Request, tasks: BackgroundTasks):
     import sys
     tasks.add_task(RESERVAS.procesar, sys.modules[__name__], b)
     return {"ok": True}
+
+
+WA_NUMERO_LIGA = os.environ.get("WA_NUMERO_LIGA", "529986180124")
+
+
+def _param_liga(v, maximo=40):
+    v = decodificar_url(v or "").replace("_", " ").replace("+", " ")
+    return re.sub(r"\s+", " ", re.sub(r"[^\w .,#()-]", "", v)).strip()[:maximo]
+
+
+@app.get("/wa")
+def liga_whatsapp(n: str = "", c: str = "", l: str = ""):
+    """Liga para los mensajes de Airbnb: /wa?c=Puebla&l=101&n=Maximiliano.
+    Airbnb vuelve a codificar las ligas wa.me (el huésped veía %20), así que esta página arma el texto
+    bien codificado y redirige a WhatsApp. Solo redirige a nuestro número."""
+    from urllib.parse import quote
+    from fastapi.responses import RedirectResponse
+    nombre, ciudad, espacio = _param_liga(n), _param_liga(c) or "Puebla", _param_liga(l, 15)
+    texto = "¡Hola!"
+    texto += f" Soy {nombre}," if nombre else ""
+    texto += f" tengo una reserva confirmada en {ciudad}"
+    texto += f" (Loft {espacio})." if espacio else "."
+    return RedirectResponse(f"https://wa.me/{WA_NUMERO_LIGA}?text={quote(texto)}", status_code=302)
 
 
 @app.get("/tarjetas/{nombre}")
