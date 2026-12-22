@@ -51,3 +51,8 @@ Escribe `/reiniciar` al WhatsApp del negocio para que el asistente olvide tu con
   apartado, confirmada, vencida, cancelada. El bot manda al huésped tarjeta en imagen + texto si escribió en las últimas 24 h;
   si no, plantilla `reserva_*` (se crean solas; requieren aprobación de Meta). El anfitrión (STAFF_NUMBERS "default") recibe el aviso de nuevo apartado.
 - Variable en Render: `WEB_SECRET` (la misma clave que el secreto `BOT_SECRET` del Worker).
+
+## Avisos de Aldea Makaua (aldeamakaua.com)
+- `POST /makaua/reserva` (encabezado `X-Makaua-Secret`): avisa al dueño de cada reservación nueva de la página o de Airbnb. Nunca le escribe al huésped.
+- Usa la plantilla `aviso_reserva_makaua` (se crea sola); mientras Meta la aprueba, usa `aviso_equipo`.
+- La clave vive solo en el Worker de Makaua (`AVISOS_SECRET`); en `avisos_makaua.py` está su huella SHA-256.

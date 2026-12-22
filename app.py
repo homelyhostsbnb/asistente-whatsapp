@@ -32,7 +32,7 @@ from urllib.parse import unquote
 
 import anthropic
 import httpx2 as httpx
-from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
+from fastapi import BackgroundTasks, Body, FastAPI, HTTPException, Request
 
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("asistente")
@@ -491,6 +491,8 @@ TEMPLATE_DEFS = {
 }
 import reservas_web as RESERVAS  # noqa: E402
 TEMPLATE_DEFS.update(RESERVAS.TEMPLATES)  # confirmaciones de reservación de la página
+import avisos_makaua as MAKAUA  # noqa: E402
+TEMPLATE_DEFS.update(MAKAUA.TEMPLATES)  # aviso al dueño de Aldea Makaua
 TEMPLATE_STATUS = {}  # nombre -> {"estado", "ts"}
 
 
@@ -1202,6 +1204,15 @@ async def web_reserva(request: Request, tasks: BackgroundTasks):
     return {"ok": True}
 
 
+@app.post("/makaua/reserva")
+def makaua_reserva(request: Request, b: dict = Body(...)):
+    """Reservación nueva en Aldea Makaua: aviso al dueño. ok=true solo si WhatsApp aceptó el mensaje."""
+    if not MAKAUA.autorizado(request.headers.get("x-makaua-secret")):
+        raise HTTPException(status_code=403)
+    import sys
+    return {"ok": bool(MAKAUA.procesar(sys.modules[__name__], b))}
+
+
 WA_NUMERO_LIGA = os.environ.get("WA_NUMERO_LIGA", "529986180124")
 
 
@@ -1279,6 +1290,7 @@ def tarjeta(nombre: str):
 def health():
     return {"ok": True, "modelo": MODEL, "bot_activo": BOT_ENABLED, "responde_a": "todos" if PILOT_ALL else f"{len(PILOT)} numeros de prueba", "webhook": WEBHOOK_STATUS, "plantilla_aviso": template_status(TEMPLATE), "plantilla_airbnb": template_status(AIRBNB_TEMPLATE),
             "reservas_web": "activo" if RESERVAS.WEB_SECRET else "falta WEB_SECRET",
+            "plantilla_makaua": template_status(MAKAUA.TEMPLATE),
             "plantillas_reserva": {n: template_status(n) for n in RESERVAS.TEMPLATES},
             "gmail": GMAIL_STATUS,
             "avisos_a": {k: len(staff_for(k)) for k in STAFF},
