@@ -1221,8 +1221,7 @@ def _fecha_liga(d):
     return f"{int(m.group(1))} de {mes}" if mes else f"día {int(m.group(1))}"
 
 
-@app.get("/wa")
-def liga_whatsapp(n: str = "", c: str = "", l: str = "", h: str = "", p: str = "", d: str = ""):
+def _redirigir_wa(n: str = "", c: str = "", l: str = "", h: str = "", p: str = "", d: str = ""):
     """Liga para los mensajes de Airbnb: /wa?c=Puebla&l=101&n=Maximiliano&d=21 de dic de 2026
     (l = Loft, h = Habitación, p = Departamento, d = llegada). Airbnb vuelve a codificar las ligas wa.me (el huésped veía %20),
     así que esta página arma el texto bien codificado y redirige a WhatsApp. Solo redirige a nuestro número.
@@ -1239,6 +1238,27 @@ def liga_whatsapp(n: str = "", c: str = "", l: str = "", h: str = "", p: str = "
     texto += f" ({tipo} {num})." if num else "."
     texto += f" Llego el {llegada}." if llegada else ""
     return RedirectResponse(f"https://wa.me/{WA_NUMERO_LIGA}?text={quote(texto)}", status_code=302)
+
+
+@app.get("/wa")
+def liga_whatsapp(n: str = "", c: str = "", l: str = "", h: str = "", p: str = "", d: str = ""):
+    return _redirigir_wa(n=n, c=c, l=l, h=h, p=p, d=d)
+
+
+def liga_corta(espacio: str, nombre: str = "", fecha: str = ""):
+    """Liga corta en wa.uvaponiente.com: /101/Nombre/21 (Loft), /h103B/... (Habitación), /d111/... (Departamento),
+    /puebla/Nombre/21 (sin espacio). Nombre y fecha van al final porque Airbnb corta la liga en el primer espacio."""
+    e = decodificar_url(espacio).strip()
+    kw = {"n": nombre, "d": fecha, "c": "Puebla"}
+    if re.fullmatch(r"\d+[A-Za-z]?", e):
+        kw["l"] = e
+    elif re.fullmatch(r"[hH]\d+[A-Za-z]?", e):
+        kw["h"] = e[1:]
+    elif re.fullmatch(r"[dD]\d+[A-Za-z]?", e):
+        kw["p"] = e[1:]
+    elif e.lower() != "puebla":
+        raise HTTPException(status_code=404)
+    return _redirigir_wa(**kw)
 
 
 @app.get("/tarjetas/{nombre}")
@@ -1273,3 +1293,8 @@ def eventos_recientes():
         return [f"{t} {time.strftime('%Y-%m-%d %H:%M', time.gmtime(ts - 5 * 3600))}" for t, ts in rows]
     except Exception:
         return []
+
+
+# Liga corta (wa.uvaponiente.com). Se registra al final para no tapar ninguna otra ruta.
+for _ruta in ("/{espacio}", "/{espacio}/{nombre}", "/{espacio}/{nombre}/{fecha}"):
+    app.add_api_route(_ruta, liga_corta, methods=["GET"], include_in_schema=False)
