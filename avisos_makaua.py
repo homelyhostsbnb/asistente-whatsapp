@@ -12,7 +12,7 @@ import os
 import reservas_web as R
 
 log = logging.getLogger("asistente.makaua")
-KEY_SHA256 = os.environ.get("MAKAUA_KEY_SHA256", "PENDIENTE").strip().lower()
+KEY_SHA256 = os.environ.get("MAKAUA_KEY_SHA256", "1c8d444dc2c4635014713f18070953df5e544d066c7a7aef2eb5c581d2d950ec").strip().lower()
 TEMPLATE = "aviso_reserva_makaua"
 TEMPLATES = {
     TEMPLATE: (
