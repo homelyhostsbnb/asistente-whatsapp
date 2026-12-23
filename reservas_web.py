@@ -5,6 +5,7 @@ Eventos: apartado (solicitud recibida, pago pendiente), confirmada, vencida, can
 - Si el huésped escribió a este número en las últimas 24 h: tarjeta en imagen + texto con los datos.
 - Si no: plantilla aprobada por Meta (reserva_*). Mientras Meta no la apruebe, se intenta como texto.
 - Al anfitrión (STAFF_NUMBERS "default") le llega el aviso de nuevo apartado.
+- Evento "aviso_dueno": reserva nueva (página, efectivo o Airbnb). Se manda solo al número que trae "to"; nunca al huésped.
 """
 import io
 import logging
@@ -53,6 +54,10 @@ TEMPLATES = {
         "Hola {{1}}, tu reserva {{2}} ({{3}}, {{4}}) fue cancelada y las fechas se liberaron. {{5}}\nGracias por tu interés en Uva Poniente.",
         ["Ana", "48213", "203 · King Suite con Tina", "19–22 dic 2026",
          "No hay ningún cargo para ti. Si tienes dudas, escríbenos por este chat."]),
+    "nueva_reservacion": (
+        "🔔 Nueva reservación por {{1}}.\nEspacio: {{2}}\nFechas: {{3}}\nHuésped: {{4}}\nTotal: {{5}}\nClave: {{6}}\n"
+        "Este aviso se envía cada vez que llega una reservación.",
+        ["Airbnb", "Casona Puebla, 203", "19–22 dic 2026, 3 noches", "Ana López, 2 huéspedes", "$4,200 MXN", "48213"]),
 }
 
 
@@ -295,6 +300,32 @@ def procesar(A, b):
             (to, "UVA Poniente", str(b.get("unit") or "")))
         con.commit()
     log.info("Reserva %s (%s) → %s: %s", b.get("id"), evento, to, "enviado" if ok else "NO entregado (sin plantilla aprobada)")
+
+
+def params_dueno(b):
+    hu = int(b.get("guests") or 0)
+    quien = (b.get("guest_name") or "sin nombre todavía") + (f", {hu} huésped{'es' if hu != 1 else ''}" if hu else "")
+    cuando = f"{fechas(b, 'es')}, {noches(b, 'es')}" if b.get("checkin") and b.get("checkout") else "revísalas en Airbnb"
+    total = money(b["total_mxn"]) if b.get("total_mxn") else "consúltalo en Airbnb" if b.get("origen") == "Airbnb" else "sin total"
+    lugar = ", ".join(x for x in [str(b.get("brand") or "").strip(), espacio(b)] if x) or "sin identificar"
+    return [b.get("origen") or "la página", lugar, cuando, quien, total, str(b.get("id") or "-")]
+
+
+def avisar_dueno(A, b):
+    """Manda el aviso de reserva nueva y devuelve True solo si WhatsApp lo aceptó."""
+    to = norm_phone(b.get("to"))
+    if len(to) < 11:
+        log.warning("Aviso de reserva %s sin número de destino", b.get("id"))
+        return False
+    ps = [A._param(p) for p in params_dueno(b)]
+    if A.template_status("nueva_reservacion") == "APPROVED" and A.send_template(to, ps, name="nueva_reservacion"):
+        return True
+    # Mientras Meta aprueba la plantilla nueva: la general del equipo, que sí llega fuera de la ventana de 24 h.
+    if A.template_status(A.TEMPLATE) == "APPROVED" and A.send_template(to, [
+            A._param(f"NUEVA RESERVACIÓN por {ps[0]}: {ps[1]}"), "no aplica",
+            A._param(f"Nueva reservación {ps[5]}: {ps[2]}, {ps[3]}, total {ps[4]}"), "no aplica"]):
+        return True
+    return bool(A.send_text(to, "🔔 Nueva reservación por {}\nEspacio: {}\nFechas: {}\nHuésped: {}\nTotal: {}\nClave: {}".format(*ps)))
 
 
 def _avisar_anfitrion(A, b, wa):

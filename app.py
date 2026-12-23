@@ -33,6 +33,7 @@ from urllib.parse import unquote
 import anthropic
 import httpx2 as httpx
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("asistente")
@@ -1198,6 +1199,11 @@ async def web_reserva(request: Request, tasks: BackgroundTasks):
         raise HTTPException(status_code=403)
     b = await request.json()
     import sys
+    if b.get("evento") == "aviso_dueno":  # se espera el resultado para que la página pueda reintentar
+        ok = await run_in_threadpool(RESERVAS.avisar_dueno, sys.modules[__name__], b)
+        if not ok:
+            raise HTTPException(status_code=502, detail="WhatsApp no aceptó el aviso")
+        return {"ok": True}
     tasks.add_task(RESERVAS.procesar, sys.modules[__name__], b)
     return {"ok": True}
 
