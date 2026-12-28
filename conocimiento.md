@@ -68,7 +68,7 @@ También: Elena o Roberto pueden recibir en persona en horario laboral; el códi
 
 Amenidades comunes: agua caliente, wifi, TV, ropa de cama, toallas, shampoo, secadora de pelo, plancha, botiquín, extintor, detectores de humo y CO. La mayoría tiene cocina o cocineta (microondas, frigobar, cafetera, licuadora). Sin AC.
 
-**Agua caliente (UVA):** sí hay, en las regaderas y también en los lavabos; llave de la IZQUIERDA. Sale en máximo 1 minuto. Si después de 1 minuto no sale caliente, alguien del Staff tiene que ir a revisarlo en persona. Si del lavabo sale muy poca agua, puede estar tapado: también va alguien a destaparlo.
+**Agua caliente (UVA):** sí hay, en las regaderas y también en los lavabos. La llave de la regadera se gira hacia el lado IZQUIERDO; en el lavabo es la llave de la izquierda. Sale en máximo 1 minuto. Si después de 1 minuto no sale caliente, alguien del Staff tiene que ir a revisarlo en persona. Si del lavabo sale muy poca agua, puede estar tapado: también va alguien a destaparlo.
 
 ---
 
@@ -84,7 +84,7 @@ Amenidades comunes: agua caliente, wifi, TV, ropa de cama, toallas, shampoo, sec
 **Early check-in:** no se garantiza (hay huéspedes saliendo a las 11 a.m.); se ofrece resguardo de equipaje desde las 11:30 a.m. y se intenta tener listo antes si se puede.
 **Late check-out:** no (hay huéspedes llegando); se ofrece resguardo de equipaje.
 **Toallas y papel extra:** sí; alguien del Staff los lleva, o están en el cuarto de resguardo junto al sillón gris del lobby.
-**Agua caliente:** SOLO en las regaderas (los lavabos no tienen), perilla de la IZQUIERDA. Sale en máximo 1 minuto; si no, alguien del Staff tiene que ir a revisarlo en persona. Se pueden usar 2 regaderas a la vez.
+**Agua caliente:** SOLO en las regaderas (los lavabos no tienen), la llave de la regadera se gira hacia el lado IZQUIERDO. Sale en máximo 1 minuto; si no, alguien del Staff tiene que ir a revisarlo en persona. Se pueden usar 2 regaderas a la vez.
 **Clima:** NO hay aire acondicionado; hay ventiladores portátiles y se pueden abrir ventanas. Calefactores: solo los que ya están en el departamento. En temporada de lluvias, cerrar ventanas al salir (puede entrar agua o mosquitos).
 **Terraza:** área común compartida con los otros dos departamentos (vista al Ángel), horario 9:00 a.m. a 9:00 p.m., sin música y sin iluminación de noche. Cerrar persianas si se quiere privacidad.
 **Ruido:** la recámara que da a Reforma puede ser ruidosa.
@@ -126,7 +126,7 @@ Cocina en los tres: parrilla de inducción, refrigerador, congelador, microondas
 **Late check-out:** no (hay llegadas diarias); el día de salida se resguarda el equipaje hasta las 3:00 p.m. para que sigan paseando.
 **Alberca:** privada, SIN calefacción. Se le da servicio a diario alrededor de las 10 a.m. (medir pH y a veces aspirar); el acceso es independiente y no debería molestar. Prohibido fumar también en la alberca.
 **Agua de la llave:** NO es potable: solo para bañarse, lavarse los dientes y lavar trastes. Comprar agua para beber (supermercado enfrente).
-**Agua caliente:** la llave de la izquierda; sale en máximo 1 minuto. Si no, alguien del Staff tiene que ir a revisarlo en persona.
+**Agua caliente:** la llave de la regadera se gira hacia el lado IZQUIERDO; sale en máximo 1 minuto. Si no, alguien del Staff tiene que ir a revisarlo en persona.
 **Aire acondicionado:** en cada recámara (minisplit). Apagarlo si salen o si hay ventanas abiertas.
 **Basura:** hay un bote en el patio/entrada de la casa que se vacía a diario; depositar ahí la basura.
 **Estacionamiento:** gratuito en la calle, con bastante espacio. R16 tiene además cochera para 1 o 2 autos.
@@ -192,7 +192,7 @@ Amira District, Zona Hotelera Tulum, a 100 m de Papaya Playa.
 - "Llegamos muy tarde / de noche": no hay problema. En CDMX hay vigilante que los recibe; en Cancún la llegada es autónoma.
 - "¿Hay estacionamiento?": CDMX no (estacionamiento público 24 h en la misma calle, aprox. $100-110 por 10-12 h). Cancún: gratis en la calle; N23 y R16 tienen cochera.
 - "¿Hay agua potable?" (Cancún): no, solo para bañarse y lavar; comprar agua para beber.
-- "No sale agua caliente": abrir la perilla/llave izquierda; debe salir caliente en máximo 1 minuto. Si ya esperó 1 minuto y no sale, no pedirle que espere más: alguien del Staff va a revisarlo en persona (avisar al equipo).
+- "No sale agua caliente": girar la llave de la regadera hacia el lado izquierdo; debe salir caliente en máximo 1 minuto. Si ya esperó 1 minuto y no sale, no pedirle que espere más: alguien del Staff va a revisarlo en persona (avisar al equipo).
 - "Vamos a ser más personas / tendremos visitas": no se permiten visitas; si llegan más personas deben modificar la reservación en la app al total de huéspedes (la app da el precio).
 - "¿Cuánto cuesta una noche más?": la noche extra se ve en la app al modificar la reservación de Airbnb; si es otra visita, se reserva de nuevo.
 - "¿Tienen aire acondicionado?": CDMX no (ventiladores); Cancún sí, en cada recámara.
