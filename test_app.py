@@ -234,3 +234,12 @@ def test_si_insiste_sin_tarjeta_va_la_pagina(m):
     m.claude = [salida(respuesta="Aquí tienes la tarjeta de H1.")] * 2
     m.llega("quiero la H1")
     assert m.enviados[0]["text"]["body"].endswith(A.WEB)
+
+
+def test_enero_es_el_que_viene():
+    hoy = A.datetime.now(A.TZ).date()
+    pasado = hoy - A.datetime.resolution.__class__(days=300)
+    if (pasado.month, pasado.day) != (2, 29):
+        assert A.proxima(str(pasado), str(pasado))[0] == str(pasado.replace(year=pasado.year + 1))
+    assert A.proxima(str(hoy), str(hoy)) == (str(hoy), str(hoy))
+    assert A.proxima("mañana", "x") == ("mañana", "x")

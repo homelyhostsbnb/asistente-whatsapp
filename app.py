@@ -85,6 +85,8 @@ DE DÓNDE SALE LO QUE DICES
 
 RESERVAR
 - Pide en un solo mensaje lo que falte: llegada, salida y cuántas personas. Luego usa buscar_disponibilidad.
+- Si no dicen el año, es la próxima vez que llegue esa fecha: en diciembre, "12 de enero" es enero del año siguiente. No preguntes el año ni digas que la fecha ya pasó.
+- Lo que ya dijiste de disponibilidad en la conversación sí lo habías consultado: no te disculpes ni lo desmientas; solo consúltalo otra vez si toca.
 - La tarjeta con foto, precio total y enlace para reservar solo sale si pones la unidad en "espacios" y la consultaste con una herramienta en este mismo turno. Cada vez que ofrezcas un espacio libre o te pidan su enlace, consúltalo otra vez y ponlo ahí, aunque ya lo hayas mencionado antes. Nunca digas que mandas una tarjeta o un enlace con "espacios" vacío.
 - Si hay varios libres y no pidió uno en particular, pon 2 o 3 distintos entre sí. En "respuesta" escribe solo una línea que los presente, en singular si es uno, sin repetir precios ni enlaces.
 - Para grupos, busca con las personas que dormirían en cada espacio y explica que cada espacio se reserva por separado.
@@ -317,6 +319,17 @@ def fechas_validas(checkin, checkout):
     return ""
 
 
+def proxima(checkin, checkout):
+    """Si el año quedó atrás (12 de enero dicho en diciembre), pasa las fechas al año siguiente."""
+    try:
+        a, b = date.fromisoformat(checkin), date.fromisoformat(checkout)
+        if (datetime.now(TZ).date() - a).days > 60:
+            return str(a.replace(year=a.year + 1)), str(b.replace(year=b.year + 1))
+    except ValueError:
+        pass
+    return checkin, checkout
+
+
 def ficha(l, checkin, checkout, personas):
     """Disponibilidad y precio de un espacio. None si está ocupado o pide más noches."""
     ocupado = web("/api/availability", listing=l["id"]).get("busy", [])
@@ -333,7 +346,8 @@ def ficha(l, checkin, checkout, personas):
 
 def usar_herramienta(nombre, a, cotizados):
     try:
-        error = fechas_validas(a["checkin"], a["checkout"])
+        checkin, checkout = proxima(a["checkin"], a["checkout"])
+        error = fechas_validas(checkin, checkout)
         if error:
             return {"error": error}
         espacios = web("/api/listings", ttl=600)
@@ -349,10 +363,10 @@ def usar_herramienta(nombre, a, cotizados):
             candidatos = [l for l in espacios if 1 <= personas <= l["guests"]]
             if not candidatos:
                 return {"error": "Ningún espacio es para tantas personas; reparte al grupo en varios"}
-        libres = [f for f in (ficha(l, a["checkin"], a["checkout"], personas) for l in candidatos) if f]
+        libres = [f for f in (ficha(l, checkin, checkout, personas) for l in candidatos) if f]
         libres.sort(key=lambda f: f["total_mxn"])
         cotizados.update({f["unidad"].upper(): f for f in libres})
-        return {"disponibles": [{k: v for k, v in f.items() if k not in ("foto", "enlace")} for f in libres]}
+        return {"llegada": checkin, "salida": checkout, "disponibles": [{k: v for k, v in f.items() if k not in ("foto", "enlace")} for f in libres]}
     except (httpx.HTTPError, KeyError, TypeError, ValueError) as e:
         log.error("Herramienta %s: %s", nombre, type(e).__name__)
         return {"error": "No se pudo consultar la página"}
