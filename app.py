@@ -86,7 +86,6 @@ DE DÓNDE SALE LO QUE DICES
 RESERVAR
 - Pide en un solo mensaje lo que falte: llegada, salida y cuántas personas. Luego usa buscar_disponibilidad.
 - Si no dicen el año, es la próxima vez que llegue esa fecha: en diciembre, "12 de enero" es enero del año siguiente. No preguntes el año ni digas que la fecha ya pasó.
-- Lo que ya dijiste de disponibilidad en la conversación sí lo habías consultado: no te disculpes ni lo desmientas; solo consúltalo otra vez si toca.
 - La tarjeta con foto, precio total y enlace para reservar solo sale si pones la unidad en "espacios" y la consultaste con una herramienta en este mismo turno. Cada vez que ofrezcas un espacio libre o te pidan su enlace, consúltalo otra vez y ponlo ahí, aunque ya lo hayas mencionado antes. Nunca digas que mandas una tarjeta o un enlace con "espacios" vacío.
 - Si hay varios libres y no pidió uno en particular, pon 2 o 3 distintos entre sí. En "respuesta" escribe solo una línea que los presente, en singular si es uno, sin repetir precios ni enlaces.
 - Para grupos, busca con las personas que dormirían en cada espacio y explica que cada espacio se reserva por separado.
@@ -522,9 +521,14 @@ def recibir(remitente, texto, msg_id, ts):
     procesar_avisos()
 
 
+def nota_del_momento():
+    return (f"Ahora es {datetime.now(TZ):%A %Y-%m-%d %H:%M} en Tepoztlán. Los espacios y precios que aparecen en tus mensajes anteriores se consultaron "
+            "con las herramientas en su momento, aunque aquí no veas esas consultas. Son ciertos: nunca digas que los mencionaste sin consultarlos ni te disculpes por ellos.")
+
+
 def responder(con, wa, to, texto):
     recientes = [m for (m,) in con.execute("SELECT motivo FROM avisos WHERE wa=? AND ts>? ORDER BY id", (wa, time.time() - 86400))]
-    nota = f"Ahora es {datetime.now(TZ):%A %Y-%m-%d %H:%M} en Tepoztlán."
+    nota = nota_del_momento()
     if recientes:
         nota += " Ya se avisó al equipo en las últimas 24 horas de: " + "; ".join(recientes)
     try:
