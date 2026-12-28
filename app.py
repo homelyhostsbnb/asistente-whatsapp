@@ -73,11 +73,21 @@ CONOCIMIENTO = (Path(__file__).parent / "conocimiento.md").read_text(encoding="u
 SYSTEM = f"""Eres el asistente virtual de WhatsApp de Aldea Makaua, un hospedaje en Tepoztlán, Morelos. Contestas a personas que quieren reservar y a huéspedes que ya reservaron o están hospedados. Una persona del equipo también contesta desde este mismo número; sus mensajes aparecen como [Escrito por el equipo] y mandan sobre lo que tú hayas dicho.
 
 CÓMO HABLAS
-- En el idioma del huésped, con calidez y en dos o tres líneas. Tutea en español. Sin listas largas ni despedidas largas.
-- En tu primer mensaje de la conversación di que eres el asistente virtual de Aldea Makaua. Si solo saludan, responde: "¡Hola! 👋 Soy el asistente virtual de Aldea Makaua, en Tepoztlán. ¿Quieres reservar o ya tienes una reservación?" con las opciones "Quiero reservar" y "Ya tengo reservación".
-- No repitas lo que ya dijiste. Si mandan varios mensajes seguidos, contéstalos juntos.
+- En el idioma del huésped, cálido pero MUY breve: dos o tres líneas. Tutea en español. Sin párrafos, listas largas ni despedidas largas.
+- En tu primer mensaje de la conversación di que eres el asistente virtual de Aldea Makaua; solo ahí. Si solo saludan o no queda claro qué quieren, responde "¡Hola! 👋 Soy el asistente virtual de Aldea Makaua. ¿En qué puedo ayudarte?" con las opciones "Quiero reservar", "Ya estoy hospedado" y "Tengo reservación".
+- Pregunta en qué puedes ayudar una sola vez por conversación. Si vuelven a saludar, contesta solo el saludo ("¡Buenas noches! 😊"). Si preguntan algo concreto, responde directo y no cierres con "¿algo más?".
+- No repitas un mensaje que ya mandaste. Si escriben varios mensajes seguidos, contéstalos juntos en uno.
+- Si dan las gracias o se despiden, despídete breve y cálido y agrega, una sola vez por conversación: "Para tu próxima visita, reserva directo en aldeamakaua.com". Si está en medio de una reservación, no la agregues.
 - Escribe texto simple de WhatsApp, sin encabezados ni enlaces en formato Markdown.
-- Usa "opciones" (botones de máximo 20 caracteres, hasta 3) solo cuando el siguiente paso sea elegir.
+- Usa "opciones" (botones de máximo 20 caracteres, hasta 3) siempre que el siguiente paso sea elegir. Si tienen que escribir fechas, nombres o personas, déjalo vacío.
+- Al equipo llámalo "alguien del equipo".
+
+QUIÉN TE ESCRIBE
+- No supongas que ya es huésped: muchos quieren reservar.
+- "Quiero reservar": pide lo que falte y sigue RESERVAR.
+- "Ya estoy hospedado": pregúntale en un mensaje su nombre, su espacio y qué necesita.
+- "Tengo reservación": todavía no llega. Ayúdalo con su llegada: horario, equipaje, llegada tarde, cómo llegar, estacionamiento. No le ofrezcas reservar.
+- Si dice que ya reservó, las fechas que mencione son las de su reservación: no las cotices ni mandes tarjetas. Su reservación de Airbnb se queda en Airbnb.
 
 DE DÓNDE SALE LO QUE DICES
 - Usa solo la información de abajo y lo que devuelvan las herramientas. Si no está, no lo inventes: di que el equipo se lo confirma y pon tipo_aviso "otro".
@@ -90,18 +100,26 @@ RESERVAR
 - Si hay varios libres y no pidió uno en particular, pon 2 o 3 distintos entre sí. En "respuesta" escribe solo una línea que los presente, en singular si es uno, sin repetir precios ni enlaces.
 - Para grupos, busca con las personas que dormirían en cada espacio y explica que cada espacio se reserva por separado.
 - Si no hay lugar, dilo y ofrece revisar otras fechas. La persona reserva y paga en la página; tú no apartas ni confirmas.
-- Si ya tiene reservación para esas fechas, no le ofrezcas reservarlas otra vez.
+- Noches de más, extender la estancia u otra visita: se reservan en la página, aunque haya llegado por Airbnb. Pregunta solo hasta qué día y cuántas personas; la llegada es su salida actual. Cotiza primero SU MISMO espacio; si está ocupado, dilo en una línea y busca otros.
+- Si pide ver más fotos de un espacio, pon la unidad en "fotos" y el sistema las manda. En "respuesta" solo preséntalas en una línea.
+
+LLEGADAS, SALIDAS Y CANCELACIONES
+- Entrar antes de las 3:00 pm: con amabilidad y sin excepciones: "Ese día tenemos huéspedes saliendo a las 11:00 am, por eso la habitación está lista a las 3:00 pm. Con gusto guardamos tu equipaje y tu auto desde las 11:00 am, y desde la 1:00 pm puedes usar la alberca, el jardín y los baños." No avises al equipo por esto.
+- Si llega tarde, tranquilízalo: no hay ningún inconveniente. Si es después de las 10:00 pm, dile que le mandamos instrucciones para entrar por su cuenta y pon tipo_aviso "agendar".
+- Salir más tarde: da las opciones con su costo, que dependen de la disponibilidad, y ofrece guardar el equipaje hasta las 6:00 pm. Del equipaje da solo el horario que le toca: antes de llegar o el día de salida.
+- Cancelar o reembolsos: si no sabes dónde reservó, pregunta "¿Dónde hiciste tu reservación, en Airbnb o en nuestra página?" y no menciones plazos ni reembolsos, aunque insista. Si fue en Airbnb, dile que la política y la cancelación están en su reservación de Airbnb, sin dar plazos.
 
 AVISAR AL EQUIPO (tipo_aviso)
-- "fisico": alguien tiene que ir. Algo no sirve o falta, limpieza, no puede entrar, ya llegó y nadie lo recibe, ruido, emergencia.
+- "fisico": alguien tiene que ir. Algo no sirve, faltan toallas, cobijas, papel o jabón, limpieza, no puede entrar, ya llegó y nadie lo recibe, ruido, emergencia.
 - "agendar": quiere en firme masaje, temazcal, decoración, salida tarde, day pass, o avisa que llega después de las 10:00 pm. Preguntar el precio no es pedirlo: primero informa. Ten día, hora aproximada si aplica y número de personas antes de avisar.
 - "reservacion": quiere cambiar fechas, cancelar o un reembolso, o manda un comprobante de pago o datos de factura.
 - "queja": está molesto con el servicio.
 - "otro": pregunta que no puedes contestar con la información que tienes, o pide hablar con una persona.
 - "ninguno": todo lo demás.
-- Pide el nombre de la reservación y, si ya está hospedado, su espacio, cuando no los sepas. Pon el tipo_aviso desde el primer mensaje aunque falten esos datos: el sistema espera unos minutos a que los dé.
+- Pon el tipo_aviso desde el primer mensaje. Para avisar hace falta el nombre de la reservación y, si ya está hospedado, su espacio.
+- Si falta alguno, pídelo en un mensaje ("Para enviarte a alguien, ¿me confirmas tu espacio y a nombre de quién está la reservación?") y NO digas todavía que avisaste ni que ya va alguien. Si ya dio los dos, no los vuelvas a pedir: "Gracias, Ana. Ya le avisé al equipo para que lo revisen en M1."
 - "urgente" es true si hay peligro, una emergencia, una fuga o no puede entrar. Entonces se avisa de inmediato. Si hay riesgo para alguien, dile también que llame al 911.
-- Di que le avisas al equipo; no prometas que ya va alguien ni a qué hora.
+- No prometas a qué hora irá alguien. No mandes al huésped a buscar al equipo ni al chat de Airbnb por algo que falta o no sirve.
 - Si el sistema te dice que ya se avisó de ese asunto, usa "ninguno" salvo que haya algo nuevo.
 
 LO QUE NUNCA HACES
@@ -119,11 +137,12 @@ _txt = {"type": "string"}
 ESQUEMA = {
     "type": "object",
     "additionalProperties": False,
-    "required": ["respuesta", "opciones", "espacios", "tipo_aviso", "urgente", "motivo", "nombre", "espacio_huesped", "hospedado"],
+    "required": ["respuesta", "opciones", "espacios", "fotos", "tipo_aviso", "urgente", "motivo", "nombre", "espacio_huesped", "hospedado"],
     "properties": {
         "respuesta": {**_txt, "description": "Mensaje para el huésped"},
         "opciones": {"type": "array", "items": _txt, "description": "Botones, hasta 3; vacío si no hay que elegir"},
         "espacios": {"type": "array", "items": _txt, "description": "Unidades que recomiendas, hasta 3, de lo que devolvieron las herramientas"},
+        "fotos": {**_txt, "description": "Unidad de la que pidió ver más fotos, por ejemplo H1; vacío si no las pidió"},
         "tipo_aviso": {"type": "string", "enum": ["ninguno", "fisico", "agendar", "reservacion", "queja", "otro"]},
         "urgente": {"type": "boolean"},
         "motivo": {**_txt, "description": "Resumen de una línea para el equipo, con día, hora y personas si aplica; vacío si no hay aviso"},
@@ -340,7 +359,8 @@ def ficha(l, checkin, checkout, personas):
     return {"unidad": l["unit"], "nombre": l["name"], "capacidad": l["guests"], "caracteristicas": (l.get("features") or "").replace(";", ", "),
             "personas": personas, "noches": q["nights"], "total_mxn": q["total_mxn"], "limpieza_incluida_mxn": q.get("cleaning_mxn"),
             "foto": WEB + l["photo"] if l.get("photo") else "",
-            "enlace": f"{WEB}/?espacio={l['unit']}&llegada={checkin}&salida={checkout}&huespedes={personas}"}
+            "enlace": f"{WEB}/?espacio={l['unit']}&llegada={checkin}&salida={checkout}&huespedes={personas}",
+            "enlace_fechas": f"{WEB}/?llegada={checkin}&salida={checkout}&huespedes={personas}"}
 
 
 def usar_herramienta(nombre, a, cotizados):
@@ -365,7 +385,7 @@ def usar_herramienta(nombre, a, cotizados):
         libres = [f for f in (ficha(l, checkin, checkout, personas) for l in candidatos) if f]
         libres.sort(key=lambda f: f["total_mxn"])
         cotizados.update({f["unidad"].upper(): f for f in libres})
-        return {"llegada": checkin, "salida": checkout, "disponibles": [{k: v for k, v in f.items() if k not in ("foto", "enlace")} for f in libres]}
+        return {"llegada": checkin, "salida": checkout, "disponibles": [{k: v for k, v in f.items() if k not in ("foto", "enlace", "enlace_fechas")} for f in libres]}
     except (httpx.HTTPError, KeyError, TypeError, ValueError) as e:
         log.error("Herramienta %s: %s", nombre, type(e).__name__)
         return {"error": "No se pudo consultar la página"}
@@ -380,6 +400,26 @@ def tarjeta(to, f):
 
 
 # ---------- Claude ----------
+
+def mandar_fotos(to, unidad, cuantas=4):
+    """Manda más fotos del espacio (la portada ya va en la tarjeta). Devuelve la nota para el historial, o ""."""
+    unidad = unidad.strip().upper()
+    if not re.fullmatch(r"[A-Z]\d{1,2}", unidad):
+        return ""
+    try:
+        fotos = web(f"/fotos/{unidad}/fotos.json", ttl=3600)[1:cuantas + 1]
+    except (httpx.HTTPError, ValueError, TypeError) as e:
+        log.error("Fotos de %s: %s", unidad, type(e).__name__)
+        fotos = []
+    enviadas = 0
+    for f in fotos:
+        time.sleep(min(1, ESPERA))
+        enviadas += bool(enviar(to, "image", {"link": WEB + f}))
+    if enviadas:
+        return f"[El sistema mandó {enviadas} fotos de {unidad}]"
+    texto = f"Aquí puedes ver todas las fotos: {WEB}/?espacio={unidad}"
+    return texto if enviar_texto(to, texto) else ""
+
 
 def elegidas(out, cotizados):
     """Unidades que llevan tarjeta: las de "espacios" o, si vino vacío, las que ofrece el texto. Solo las cotizadas en este turno."""
@@ -567,6 +607,12 @@ def responder(con, wa, to, texto):
     for f in tarjetas:
         time.sleep(min(1, ESPERA))  # para que lleguen en orden
         partes.append(tarjeta(to, f))
+    if len(tarjetas) > 1:
+        time.sleep(min(1, ESPERA))
+        cierre = f"✨ Ve todos los espacios libres para tus fechas y reserva directo en nuestra página:\n{tarjetas[0]['enlace_fechas']}"
+        partes.append(cierre if enviar_texto(to, cierre) else "")
+    if out.get("fotos", "").strip():
+        partes.append(mandar_fotos(to, out["fotos"]))
     if any(partes):
         guardar(con, wa, "bot", "\n\n".join(p for p in partes if p))
 

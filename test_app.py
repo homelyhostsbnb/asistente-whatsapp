@@ -12,7 +12,7 @@ HUESPED, STAFF1, STAFF2 = "5217771112233", "5215500000001", "5215500000002"
 
 
 def salida(**k):
-    base = dict(respuesta="Hola", opciones=[], espacios=[], tipo_aviso="ninguno", urgente=False, motivo="", nombre="", espacio_huesped="", hospedado=False)
+    base = dict(respuesta="Hola", opciones=[], espacios=[], fotos="", tipo_aviso="ninguno", urgente=False, motivo="", nombre="", espacio_huesped="", hospedado=False)
     return base | k
 
 
@@ -243,3 +243,22 @@ def test_enero_es_el_que_viene():
         assert A.proxima(str(pasado), str(pasado))[0] == str(pasado.replace(year=pasado.year + 1))
     assert A.proxima(str(hoy), str(hoy)) == (str(hoy), str(hoy))
     assert A.proxima("mañana", "x") == ("mañana", "x")
+
+
+def test_manda_fotos_y_si_no_hay_el_enlace(m, monkeypatch):
+    monkeypatch.setattr(A, "web", lambda ruta, ttl=0, **p: [f"/fotos/galeria/{i}.jpg" for i in range(9)])
+    m.claude = [salida(respuesta="Mira más fotos:", fotos="h1")]
+    m.llega("más fotos de la H1")
+    assert [e["type"] for e in m.enviados] == ["text"] + ["image"] * 4
+    assert m.enviados[1]["image"]["link"] == A.WEB + "/fotos/galeria/1.jpg"
+    monkeypatch.setattr(A, "web", lambda ruta, ttl=0, **p: [])
+    m.claude = [salida(respuesta="Mira:", fotos="M1")]
+    m.llega("y de la M1")
+    assert m.enviados[-1]["text"]["body"].endswith("espacio=M1")
+
+
+def test_varias_tarjetas_llevan_enlace_a_todas(m, monkeypatch):
+    f = {u: dict(unidad=u, nombre="Domo", caracteristicas="1 cama", personas=2, noches=2, total_mxn=2109, foto="", enlace=f"x{u}", enlace_fechas="https://todas") for u in ("M1", "H1")}
+    monkeypatch.setattr(A, "preguntar", lambda *a: (salida(espacios=["M1", "H1"]), f))
+    m.llega("quiero reservar")
+    assert "https://todas" in m.enviados[-1]["text"]["body"] and len(m.enviados) == 4
