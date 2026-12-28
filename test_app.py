@@ -197,3 +197,8 @@ def test_registra_solo_makaua(m):
     A.registrar()
     assert [r for r, _ in m.config] == ["/v1/configs/webhook", "/v1/configs/templates"] and A.ESTADO["webhook"] == "registrado"
     assert m.http.get("/").json()["webhook"] == "registrado"
+
+
+def test_no_contesta_mensajes_atrasados(m):
+    m.llega("hola", timestamp=str(int(time.time()) - 7200))
+    assert not m.enviados

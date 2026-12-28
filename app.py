@@ -32,6 +32,7 @@ MODEL = os.environ.get("MODEL", "claude-haiku-5-5")
 BOT_ENABLED = os.environ.get("BOT_ENABLED", "1") == "1"
 PAUSA = int(os.environ.get("HUMAN_PAUSE_MINUTES", "120")) * 60
 DATA_DIR = Path(os.environ.get("DATA_DIR", "./data"))
+VIEJO = 3600  # segundos; lo más antiguo se guarda como contexto, sin contestar
 ESPERA = float(os.environ.get("DEBOUNCE_SECONDS", "6"))
 WEB = os.environ.get("WEB_URL", "https://aldeamakaua.com").rstrip("/")
 PLANTILLA = os.environ.get("ESCALATION_TEMPLATE", "aviso_equipo_makaua").strip()
@@ -467,6 +468,8 @@ def recibir(remitente, texto, msg_id, ts):
         if not guardar(con, wa, "huesped", texto, msg_id, ts):
             return
         if not BOT_ENABLED or not atiende(wa):
+            return
+        if time.time() - ts > VIEJO:  # mensajes atrasados que WhatsApp entrega juntos al conectar
             return
         time.sleep(ESPERA)  # si manda varios mensajes seguidos, se contestan juntos
         with candado(wa):
