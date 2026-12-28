@@ -202,3 +202,13 @@ def test_registra_solo_makaua(m):
 def test_no_contesta_mensajes_atrasados(m):
     m.llega("hola", timestamp=str(int(time.time()) - 7200))
     assert not m.enviados
+
+
+def test_numero_de_prueba(m, monkeypatch):
+    monkeypatch.setattr(A, "PILOTO", {STAFF1})
+    m.llega("Va que va", de=STAFF1, campo="smb_message_echoes")
+    m.claude = [salida()]
+    m.llega("hola", de=STAFF1)
+    assert len(m.a(STAFF1)) == 1
+    m.llega("Reiniciar", de=STAFF1)
+    assert "reiniciada" in m.a(STAFF1)[1]["text"]["body"]

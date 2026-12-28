@@ -455,13 +455,14 @@ def candado(wa):
 
 
 def en_pausa(con, wa):
-    return bool(PAUSA) and time.time() - contacto(con, wa)[2] < PAUSA
+    """El equipo contestó hace poco en ese chat. Los números de prueba nunca se pausan."""
+    return bool(PAUSA) and wa not in PILOTO and time.time() - contacto(con, wa)[2] < PAUSA
 
 
 def recibir(remitente, texto, msg_id, ts):
     wa = norm(remitente)
     with closing(db()) as con:
-        if wa in PILOTO and texto.strip().lower() == "/reiniciar":
+        if wa in PILOTO and texto.strip().strip("/.").strip().lower() == "reiniciar":
             with con:
                 for tabla in ("mensajes", "contactos", "avisos"):
                     con.execute(f"DELETE FROM {tabla} WHERE wa=?", (wa,))
