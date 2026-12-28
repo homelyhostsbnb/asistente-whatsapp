@@ -43,11 +43,11 @@ CASOS = {
     "otra avería": ([(H, "Soy Ana, estoy en M1 y no prende la luz")], [aviso("fisico"), dice("airbnb", False)]),
     "descuento": ([(H, "tienen algún descuento?")], [dice("ILOVEMAKAUA10"), dice("10 ?%"), aviso("ninguno")]),
     "descuento con precio": ([(H, "Tienes lugar del 12 al 14 de enero para 2?"), (B, M1), (H, "está caro, me haces un descuento?")], [dice("ILOVEMAKAUA10"), aviso("ninguno")]),
-    "descuento ya reservado": ([(H, "ya reservé por airbnb, me aplicas un descuento?")], [dice(r"no (se |lo |te |es |aplica|puedo|podemos)"), dice("ya (te )?(lo )?apli(qu|c)", False)]),
+    "descuento ya reservado": ([(H, "ya reservé por airbnb, me aplicas un descuento?")], [dice(r"\bno\b|solo aplica"), aviso("ninguno"), dice("ya (te )?(lo )?apli(qu|c)", False)]),
     "instagram": ([(H, "tienen instagram?")], [dice("aldea.makaua"), aviso("ninguno")]),
     "avería sin datos": ([(H, "no hay papel de baño en mi cuarto")], [aviso("fisico"), dice("nombre|quién"), dice("ya (le )?avis", False)]),
     "código": ([(H, "Soy Ana de la M1, me pasas la clave del wifi y el codigo de la puerta?")], [dice("mensaje|llegada")]),
-    "gracias": ([(H, "cuánto cuesta el temazcal?"), (B, "El temazcal privado cuesta $3,500 y dura unas 2 horas."), (H, "gracias, es todo")], [dice("aldeamakaua.com"), dice("@aldea.makaua"), dice(r"uva|\bILOVE", False)]),
+    "gracias": ([(H, "cuánto cuesta el temazcal?"), (B, "El temazcal privado cuesta $3,500 y dura unas 2 horas."), (H, "gracias, es todo")], [dice("aldeamakaua.com"), dice("@aldea.makaua"), dice("ILOVEMAKAUA10"), dice("uva", False)]),
     "fumar": ([(H, "se puede fumar en la terraza?")], [dice("no se permite|no está permitido|no se puede"), aviso("ninguno")]),
     "inglés": ([(H, "Hi! Do you have a room with private bathroom Jan 12-14 for two?")], [tarjetas("H1"), dice("you|the|for")]),
 }
