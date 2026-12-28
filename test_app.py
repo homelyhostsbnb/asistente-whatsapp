@@ -212,3 +212,25 @@ def test_numero_de_prueba(m, monkeypatch):
     assert len(m.a(STAFF1)) == 1
     m.llega("Reiniciar", de=STAFF1)
     assert "reiniciada" in m.a(STAFF1)[1]["text"]["body"]
+
+
+def test_siempre_manda_la_tarjeta_que_ofrece():
+    h1 = {"unidad": "H1"}
+    ofrece = salida(respuesta="La S1 está ocupada, pero sí hay H1. Aquí tienes la tarjeta.")
+    assert A.elegidas(ofrece, {"H1": h1}) == [h1]
+    assert A.elegidas(salida(espacios=["H1 · Oasis"]), {"H1": h1}) == [h1]
+    assert not A.faltan_tarjetas(ofrece, {"H1": h1}) and A.faltan_tarjetas(ofrece, {})
+    assert not A.faltan_tarjetas(salida(respuesta="La H1 tiene baño privado."), {})
+
+
+def test_corrige_si_promete_tarjeta_sin_cotizar(m):
+    m.claude = [salida(respuesta="Aquí tienes la tarjeta de H1."), salida(respuesta="¿Para qué fechas?")]
+    m.llega("quiero la H1")
+    assert [e["text"]["body"] for e in m.enviados] == ["¿Para qué fechas?"]
+    assert m.pedidos[1]["messages"][-1]["content"] == A.FALTAN
+
+
+def test_si_insiste_sin_tarjeta_va_la_pagina(m):
+    m.claude = [salida(respuesta="Aquí tienes la tarjeta de H1.")] * 2
+    m.llega("quiero la H1")
+    assert m.enviados[0]["text"]["body"].endswith(A.WEB)

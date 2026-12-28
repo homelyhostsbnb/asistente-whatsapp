@@ -85,7 +85,8 @@ DE DÓNDE SALE LO QUE DICES
 
 RESERVAR
 - Pide en un solo mensaje lo que falte: llegada, salida y cuántas personas. Luego usa buscar_disponibilidad.
-- Pon en "espacios" hasta 3 unidades recomendadas; el sistema manda una tarjeta de cada una con foto, precio total y enlace. En "respuesta" escribe solo una línea que las presente, sin repetir precios ni enlaces.
+- La tarjeta con foto, precio total y enlace para reservar solo sale si pones la unidad en "espacios" y la consultaste con una herramienta en este mismo turno. Cada vez que ofrezcas un espacio libre o te pidan su enlace, consúltalo otra vez y ponlo ahí, aunque ya lo hayas mencionado antes. Nunca digas que mandas una tarjeta o un enlace con "espacios" vacío.
+- Si hay varios libres y no pidió uno en particular, pon 2 o 3 distintos entre sí. En "respuesta" escribe solo una línea que los presente, en singular si es uno, sin repetir precios ni enlaces.
 - Para grupos, busca con las personas que dormirían en cada espacio y explica que cada espacio se reserva por separado.
 - Si no hay lugar, dilo y ofrece revisar otras fechas. La persona reserva y paga en la página; tú no apartas ni confirmas.
 - Si ya tiene reservación para esas fechas, no le ofrezcas reservarlas otra vez.
@@ -367,9 +368,28 @@ def tarjeta(to, f):
 
 # ---------- Claude ----------
 
+def elegidas(out, cotizados):
+    """Unidades que llevan tarjeta: las de "espacios" o, si vino vacío, las que ofrece el texto. Solo las cotizadas en este turno."""
+    for textos in (out["espacios"], [out["respuesta"]]):
+        codigos = re.findall(r"\b[A-Z]\d{1,2}\b", " ".join(map(str, textos)).upper())
+        hay = [cotizados[u] for u in dict.fromkeys(codigos) if u in cotizados]
+        if hay:
+            return hay[:3]
+    return []
+
+
+def faltan_tarjetas(out, cotizados):
+    promete = out["espacios"] or re.search(r"tarjeta|enlace|\blink\b|estas son las opciones", out["respuesta"], re.I)
+    return bool(promete) and not elegidas(out, cotizados)
+
+
+FALTAN = ("[Aviso del sistema, no lo escribió el huésped] Tu respuesta ofrece un espacio o un enlace, pero así no saldría ninguna tarjeta. "
+          "Consulta la disponibilidad con una herramienta ahora y pon la unidad en \"espacios\". Si no toca mandar ninguna, responde sin mencionarla.")
+
+
 def preguntar(msgs, nota):
     """Devuelve (respuesta, cotizados). respuesta es None si no hubo una válida."""
-    cotizados = {}
+    cotizados, corregido = {}, False
     system = [{"type": "text", "text": SYSTEM, "cache_control": {"type": "ephemeral"}}, {"type": "text", "text": nota}]
     msgs = list(msgs)
     for _ in range(6):
@@ -384,7 +404,14 @@ def preguntar(msgs, nota):
         if r.stop_reason != "end_turn":
             log.error("Claude terminó con %s", r.stop_reason)
             return None, {}
-        return json.loads(next(b.text for b in r.content if b.type == "text")), cotizados
+        out = json.loads(next(b.text for b in r.content if b.type == "text"))
+        if faltan_tarjetas(out, cotizados) and not corregido:
+            corregido = True
+            msgs += [{"role": "assistant", "content": r.content}, {"role": "user", "content": FALTAN}]
+            continue
+        if faltan_tarjetas(out, cotizados) and WEB not in out["respuesta"]:
+            out["respuesta"] += f"\n👉 {WEB}"
+        return out, cotizados
     return None, {}
 
 
@@ -514,7 +541,7 @@ def responder(con, wa, to, texto):
         crear_aviso(con, wa, out["tipo_aviso"], out["motivo"].strip() or "Necesita atención", texto,
                     0 if completo or out["urgente"] else ESPERA_DATOS)
 
-    tarjetas = [cotizados[u] for u in dict.fromkeys(str(x).strip().upper() for x in out["espacios"]) if u in cotizados][:3]
+    tarjetas = elegidas(out, cotizados)
     opciones = [] if tarjetas else [o.strip() for o in dict.fromkeys(out["opciones"]) if o.strip()][:3]
     partes = []
     if out["respuesta"].strip() and enviar_respuesta(to, out["respuesta"], opciones):
