@@ -245,11 +245,13 @@ def estado_plantilla(forzar=False):
 
 def clave_es_de_makaua():
     """Comprueba que la clave sea la del número de Makaua y que no tenga ya otro webhook. Protege a Uva Poniente."""
-    r = d360("GET", "/waba_webhook")
+    r = d360("GET", "/health_status", params={"fields": "display_phone_number"})
     r.raise_for_status()
-    numeros = [re.sub(r"\D", "", str(n)) for n in r.json().get("numbers_on_this_waba") or []]
-    if not numeros or not all(n.endswith(NUMERO) for n in numeros):
-        return "la clave de 360dialog no es la de Aldea Makaua; no se cambió nada"
+    numero = re.sub(r"\D", "", str(r.json().get("display_phone_number") or ""))
+    if not numero:
+        return "360dialog no dijo de qué número es la clave; no se cambió nada"
+    if not numero.endswith(NUMERO):
+        return f"la clave de 360dialog es del número que termina en {numero[-4:]}, no la de Aldea Makaua; no se cambió nada"
     r = d360("GET", "/v1/configs/webhook")
     if r.status_code not in (200, 404):
         r.raise_for_status()

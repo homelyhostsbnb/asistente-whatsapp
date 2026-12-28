@@ -30,7 +30,7 @@ class Resp:
 
 @pytest.fixture
 def m(tmp_path, monkeypatch):
-    env = NS(enviados=[], claude=[], pedidos=[], config=[], numeros=["+52 1 777 569 4983"], url="", plantilla="APPROVED", acepta=True)
+    env = NS(enviados=[], claude=[], pedidos=[], config=[], numero="+52 1 777 569 4983", url="", plantilla="APPROVED", acepta=True)
 
     def d360(metodo, ruta, **kw):
         if ruta == "/messages":
@@ -38,8 +38,8 @@ def m(tmp_path, monkeypatch):
                 return Resp(400)
             env.enviados.append(kw["json"])
             return Resp(200, {"messages": [{"id": f"wamid.{len(env.enviados)}"}]})
-        if ruta == "/waba_webhook":
-            return Resp(200, {"numbers_on_this_waba": env.numeros})
+        if ruta == "/health_status":
+            return Resp(200, {"display_phone_number": env.numero})
         if metodo == "GET" and ruta == "/v1/configs/webhook":
             return Resp(200, {"url": env.url})
         if metodo == "GET":
@@ -185,9 +185,9 @@ def test_cotiza_y_manda_tarjeta(m, monkeypatch):
     assert foto["type"] == "image" and "$2,109 MXN" in foto["image"]["caption"] and "espacio=M1&" in foto["image"]["caption"]
 
 
-@pytest.mark.parametrize("numeros,url", [(["5219980000001"], ""), (["5217775694983", "5219980000001"], ""), ([], ""), (["5217775694983"], "https://wa.uvaponiente.com/webhook/z")])
-def test_no_toca_uva_poniente(m, numeros, url):
-    m.numeros, m.url = numeros, url
+@pytest.mark.parametrize("numero,url", [("+52 1 998 000 0001", ""), (None, ""), ("+52 777 569 4983", "https://wa.uvaponiente.com/webhook/z")])
+def test_no_toca_uva_poniente(m, numero, url):
+    m.numero, m.url = numero, url
     A.registrar()
     assert not m.config and "no se cambió nada" in A.ESTADO["webhook"]
 
