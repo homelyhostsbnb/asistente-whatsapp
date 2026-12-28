@@ -65,3 +65,6 @@
 - Temazcal privado, unas 2 horas: $3,500 la ceremonia. A partir de la sexta persona, $700 por persona o $1,200 por pareja. Pedir con 5 días.
 - Decoración con globos: $900; con pétalos $200 más, ramo de flores $250 más, chocolates $200 más. Pedir con 5 días.
 - Decoración con pétalos: $700; con flores $250 más, chocolates $200 más, pastel individual $220 más. Pedir con 5 días.
+
+## Instagram
+@aldea.makaua (https://www.instagram.com/aldea.makaua/)
