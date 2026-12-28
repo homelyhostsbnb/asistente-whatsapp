@@ -222,10 +222,19 @@ def d360(metodo, ruta, **kw):
     return httpx.request(metodo, D360 + ruta, headers={"D360-API-KEY": D360_KEY}, timeout=20, **kw)
 
 
-def enviar(to, tipo, contenido):
-    """Manda un mensaje y devuelve su id, o None si WhatsApp no lo aceptó."""
+ESPERAS_429 = (3, 6, 6, 10, 15, 20)  # s: WhatsApp limita cuántos mensajes seguidos recibe un mismo número
+
+
+def enviar(to, tipo, contenido, insistir=True):
+    """Manda un mensaje y devuelve su id, o None si WhatsApp no lo aceptó. Si va muy seguido (429), espera y reintenta."""
+    cuerpo = {"messaging_product": "whatsapp", "recipient_type": "individual", "to": to, "type": tipo, tipo: contenido}
     try:
-        r = d360("POST", "/messages", json={"messaging_product": "whatsapp", "recipient_type": "individual", "to": to, "type": tipo, tipo: contenido})
+        for espera in (*(ESPERAS_429 if insistir else ()), None):
+            r = d360("POST", "/messages", json=cuerpo)
+            if r.status_code != 429 or espera is None:
+                break
+            log.info("WhatsApp pide ir más despacio; se reintenta en %s s", espera)
+            time.sleep(espera)
         if r.status_code < 300:
             return (r.json().get("messages") or [{}])[0].get("id") or "ok"
         log.error("WhatsApp no aceptó un mensaje %s: %s %s", tipo, r.status_code, r.text[:300])
@@ -234,8 +243,8 @@ def enviar(to, tipo, contenido):
     return None
 
 
-def enviar_texto(to, texto):
-    return enviar(to, "text", {"body": texto[:4096]})
+def enviar_texto(to, texto, insistir=True):
+    return enviar(to, "text", {"body": texto[:4096]}, insistir)
 
 
 def enviar_respuesta(to, texto, opciones):
@@ -499,9 +508,9 @@ def procesar_avisos():
             datos = [_param(x) for x in (quien, f"+{wa}", motivo, ultimo)]
             if estado_plantilla() == "APPROVED":
                 msg_id = enviar(destino, "template", {"name": PLANTILLA, "language": {"code": "es_MX"}, "components": [
-                    {"type": "body", "parameters": [{"type": "text", "text": d} for d in datos]}]})
+                    {"type": "body", "parameters": [{"type": "text", "text": d} for d in datos]}]}, insistir=False)
             else:  # sin plantilla solo llega si esa persona escribió a este número en las últimas 24 h
-                msg_id = enviar_texto(destino, "🔔 Aldea Makaua: un huésped necesita atención\nHuésped: {}\nWhatsApp: {}\nMotivo: {}\nÚltimo mensaje: {}".format(*datos))
+                msg_id = enviar_texto(destino, "🔔 Aldea Makaua: un huésped necesita atención\nHuésped: {}\nWhatsApp: {}\nMotivo: {}\nÚltimo mensaje: {}".format(*datos), insistir=False)
             with con:
                 con.execute("UPDATE envios SET estado=?, msg_id=?, intentos=?, prox_ts=? WHERE id=?",
                             ("enviado" if msg_id else "pendiente", msg_id, intentos + 1, ahora + 60 * (intentos + 1), envio))
@@ -544,6 +553,7 @@ def recibir(remitente, texto, msg_id, ts):
     with closing(db()) as con:
         if wa in PILOTO and texto.strip().strip("/.").strip().lower() == "reiniciar":
             with con:
+                con.execute("DELETE FROM envios WHERE aviso IN (SELECT id FROM avisos WHERE wa=?)", (wa,))
                 for tabla in ("mensajes", "contactos", "avisos"):
                     con.execute(f"DELETE FROM {tabla} WHERE wa=?", (wa,))
             enviar_texto(remitente, "🔄 Conversación reiniciada. Escribe como si fueras un huésped nuevo.")
@@ -571,8 +581,14 @@ def responder(con, wa, to, texto):
     nota = nota_del_momento()
     if recientes:
         nota += " Ya se avisó al equipo en las últimas 24 horas de: " + "; ".join(recientes)
+    # La respuesta se guarda justo después de lo último que leyó: si el huésped escribe mientras tanto, eso queda sin contestar.
+    leido = con.execute("SELECT MAX(ts) FROM mensajes WHERE wa=?", (wa,)).fetchone()[0]
+    leido = (leido or time.time()) + 0.001
+    msgs = historial(con, wa)
+    if not msgs or msgs[-1]["role"] != "user":  # Claude no acepta una conversación que no termine con el huésped
+        msgs.append({"role": "user", "content": texto})
     try:
-        out, cotizados = preguntar(historial(con, wa), nota)
+        out, cotizados = preguntar(msgs, nota)
     except (anthropic.APIError, json.JSONDecodeError, StopIteration) as e:
         log.error("Error con Claude: %s", type(e).__name__)
         out, cotizados = None, {}
@@ -581,7 +597,7 @@ def responder(con, wa, to, texto):
     if not out:
         msg = "Gracias por tu mensaje. Le aviso al equipo de Aldea Makaua para que te conteste por aquí."
         if enviar_texto(to, msg):
-            guardar(con, wa, "bot", msg)
+            guardar(con, wa, "bot", msg, ts=leido)
         crear_aviso(con, wa, "otro", "El asistente no pudo contestar este mensaje", texto)
         return
 
@@ -614,7 +630,7 @@ def responder(con, wa, to, texto):
     if out.get("fotos", "").strip():
         partes.append(mandar_fotos(to, out["fotos"]))
     if any(partes):
-        guardar(con, wa, "bot", "\n\n".join(p for p in partes if p))
+        guardar(con, wa, "bot", "\n\n".join(p for p in partes if p), ts=leido)
 
 
 def eco(destino, texto, msg_id):
@@ -653,6 +669,8 @@ def texto_de(m):
 
 @asynccontextmanager
 async def vida(_app):
+    with closing(db()) as con, con:  # envíos de avisos que ya no existen: su número se reutiliza y se mezclarían
+        con.execute("DELETE FROM envios WHERE aviso NOT IN (SELECT id FROM avisos)")
     if not os.environ.get("SIN_TAREAS"):
         threading.Thread(target=registrar, daemon=True).start()
         threading.Thread(target=reloj, daemon=True).start()
@@ -680,6 +698,7 @@ async def webhook(secreto: str, request: Request, tareas: BackgroundTasks):
         elif cambio.get("field") == "messages":
             for s in valor.get("statuses", []):
                 if s.get("status") == "failed":
+                    log.error("WhatsApp no entregó un mensaje: %s", [(e.get("code"), e.get("title")) for e in s.get("errors") or []])
                     tareas.add_task(envio_fallido, s.get("id"))
             for m in valor.get("messages", []):
                 texto = texto_de(m)

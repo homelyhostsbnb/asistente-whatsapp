@@ -262,3 +262,53 @@ def test_varias_tarjetas_llevan_enlace_a_todas(m, monkeypatch):
     monkeypatch.setattr(A, "preguntar", lambda *a: (salida(espacios=["M1", "H1"]), f))
     m.llega("quiero reservar")
     assert "https://todas" in m.enviados[-1]["text"]["body"] and len(m.enviados) == 4
+
+
+def test_si_va_muy_seguido_espera_y_reintenta(m, monkeypatch):
+    original, lleno, esperas = A.d360, [2], []
+
+    def d360(metodo, ruta, **kw):
+        if ruta == "/messages" and lleno[0]:
+            lleno[0] -= 1
+            return Resp(429)
+        return original(metodo, ruta, **kw)
+    monkeypatch.setattr(A, "d360", d360)
+    monkeypatch.setattr(A.time, "sleep", esperas.append)
+    m.claude = [salida(respuesta="Hola, ¿en qué te ayudo?")]
+    m.llega("hola")
+    assert [e["text"]["body"] for e in m.a(HUESPED)] == ["Hola, ¿en qué te ayudo?"]
+    assert [e for e in esperas if e] == list(A.ESPERAS_429[:2])
+
+
+def test_si_escribe_mientras_contesta_no_se_pierde(m, monkeypatch):
+    original = A.preguntar
+
+    def preguntar(msgs, nota):
+        with A.closing(A.db()) as con:  # llega otro mensaje mientras Claude piensa
+            A.guardar(con, A.norm(HUESPED), "huesped", "¿y aceptan mascotas?", "otro", time.time() + 1)
+        monkeypatch.setattr(A, "preguntar", original)
+        return original(msgs, nota)
+    monkeypatch.setattr(A, "preguntar", preguntar)
+    m.claude = [salida(respuesta="Sí hay alberca")]
+    m.llega("¿hay alberca?")
+    with A.closing(A.db()) as con:
+        assert [(x["role"], x["content"]) for x in A.historial(con, A.norm(HUESPED))] == [
+            ("user", "¿hay alberca?"), ("assistant", "Sí hay alberca"), ("user", "¿y aceptan mascotas?")]
+
+
+def test_nunca_termina_con_el_equipo(m, monkeypatch):
+    monkeypatch.setattr(A, "PILOTO", {A.norm(HUESPED)})
+    with A.closing(A.db()) as con:
+        A.guardar(con, A.norm(HUESPED), "equipo", "Yo te ayudo", "e1", time.time() + 5)
+    m.claude = [salida()]
+    m.llega("hola")
+    assert m.pedidos[0]["messages"][-1] == {"role": "user", "content": "hola"}
+
+
+def test_reiniciar_borra_tambien_los_envios(m, monkeypatch):
+    monkeypatch.setattr(A, "PILOTO", {A.norm(HUESPED)})
+    m.claude = [salida(tipo_aviso="fisico", urgente=True, motivo="Fuga")]
+    m.llega("fuga")
+    m.llega("reiniciar")
+    with A.closing(A.db()) as con:
+        assert con.execute("SELECT COUNT(*) FROM envios").fetchone() == (0,)
