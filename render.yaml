@@ -1,0 +1,29 @@
+services:
+  - type: web
+    name: asistente-makaua
+    runtime: python
+    plan: starter
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /
+    disk:
+      name: datos
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: D360_API_KEY
+        sync: false
+      - key: WEBHOOK_SECRET
+        generateValue: true
+      - key: DATA_DIR
+        value: /var/data
+      - key: MODEL
+        value: claude-haiku-5-5
+      - key: STAFF_NUMBERS
+        sync: false
+      - key: PILOT_NUMBERS
+        sync: false
+      - key: HUMAN_PAUSE_MINUTES
+        value: "120"
