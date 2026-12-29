@@ -46,6 +46,11 @@ Escribe `/reiniciar` al WhatsApp del negocio para que el asistente olvide tu con
 - Plantilla de aviso aprobada por Meta (para avisar al encargado aunque no haya escrito en 24 h).
 - Formato exacto de los webhooks de coexistencia (`smb_message_echoes`, `history`) con un mensaje real.
 
+## Huéspedes con nombre de usuario de WhatsApp
+- Pueden escribir sin que Meta mande su teléfono: solo llega `from_user_id` (BSUID). La conversación se guarda con ese identificador y se contesta con `recipient` en vez de `to`. Si después aparece el teléfono, se une el historial.
+- La página `/` muestra en `sin_telefono` cuántos se atienden así y las horas de mensajes anteriores que quedaron sin contestar por esto.
+- El campo del BSUID en los ecos (`smb_message_echoes`) no está documentado; si no se reconoce, queda como `eco_sin_destinatario` en `eventos_recientes`.
+
 ## Reservaciones de la página (uvaponiente.com)
 - La página avisa en `POST /web/reserva` (encabezado `X-Web-Secret`) en los mismos momentos que los correos:
   apartado, confirmada, vencida, cancelada. El bot manda al huésped tarjeta en imagen + texto si escribió en las últimas 24 h;
