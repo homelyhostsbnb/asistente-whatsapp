@@ -349,6 +349,8 @@ def db():
     con.execute("CREATE TABLE IF NOT EXISTS retro (id INTEGER PRIMARY KEY, wa_id TEXT, texto TEXT, ts REAL)")
     con.execute("CREATE TABLE IF NOT EXISTS crudo (id INTEGER PRIMARY KEY, tipo TEXT, payload TEXT, ts REAL)")
     con.execute("CREATE TABLE IF NOT EXISTS estado (clave TEXT PRIMARY KEY, valor TEXT)")
+    # user_id = identificador de WhatsApp (BSUID) de quien usa nombre de usuario; wa_id = su teléfono, si se conoce
+    con.execute("CREATE TABLE IF NOT EXISTS identidades (user_id TEXT PRIMARY KEY, wa_id TEXT, username TEXT, ts REAL)")
     con.execute("CREATE TABLE IF NOT EXISTS airbnb_correos (uid INTEGER, asunto TEXT, urgente INTEGER, resumen TEXT, ts REAL)")
     return con
 
@@ -384,13 +386,64 @@ def history(con, wa_id):
     return msgs
 
 
+# ---------- huéspedes con nombre de usuario (sin teléfono visible) ----------
+# Quien activa un nombre de usuario en WhatsApp puede escribir sin que Meta mande su teléfono ("from" no viene):
+# solo llega "from_user_id" (BSUID, p. ej. "CA.1349120865530274"). Se le contesta con "recipient" en vez de "to".
+
+BSUID_RE = re.compile(r"^[A-Z]{2}\.[A-Za-z0-9.]+$")
+
+
+def es_bsuid(x):
+    return bool(BSUID_RE.match(str(x or "")))
+
+
+def destino(to):
+    """Campo de destinatario para enviar: teléfono en "to", BSUID en "recipient"."""
+    return {"recipient": to} if es_bsuid(to) else {"to": to}
+
+
+def identificar(telefono, user_id, username=None):
+    """Clave de la conversación: el teléfono si se conoce; si no, el BSUID. None si no viene ninguno.
+    Si el teléfono aparece después, une lo que ya se había platicado con el BSUID."""
+    if not user_id:
+        return telefono or None
+    with closing(db()) as con:
+        row = con.execute("SELECT wa_id FROM identidades WHERE user_id=?", (user_id,)).fetchone()
+        conocido = row[0] if row else None
+        wa_id = telefono or conocido
+        con.execute(
+            "INSERT INTO identidades (user_id, wa_id, username, ts) VALUES (?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET "
+            "wa_id=excluded.wa_id, username=COALESCE(excluded.username, username), ts=excluded.ts",
+            (user_id, wa_id, username or None, time.time()),
+        )
+        if telefono and row and not conocido:
+            con.execute("UPDATE mensajes SET wa_id=? WHERE wa_id=?", (telefono, user_id))
+            con.execute("UPDATE OR IGNORE contactos SET wa_id=? WHERE wa_id=?", (telefono, user_id))
+            con.execute("DELETE FROM contactos WHERE wa_id=?", (user_id,))
+            for d in (PENDIENTES, DATOS):
+                if user_id in d:
+                    d.setdefault(telefono, d.pop(user_id))
+        con.commit()
+    return wa_id or user_id
+
+
+def contacto_visible(wa_id):
+    """Cómo se le muestra el huésped al equipo en los avisos."""
+    if not es_bsuid(wa_id):
+        return f"+{wa_id}"
+    with closing(db()) as con:
+        row = con.execute("SELECT username FROM identidades WHERE user_id=?", (wa_id,)).fetchone()
+    usuario = (row[0] if row else "") or ""
+    return f"@{usuario.lstrip('@')} (sin número visible)" if usuario else "sin número visible; búscalo en los chats por su mensaje"
+
+
 # ---------- WhatsApp (360dialog) ----------
 
 def send_text(to, body):
     r = httpx.post(
         D360_URL,
         headers={"D360-API-KEY": D360_KEY, "Content-Type": "application/json"},
-        json={"messaging_product": "whatsapp", "recipient_type": "individual", "to": to, "type": "text", "text": {"body": body}},
+        json={"messaging_product": "whatsapp", "recipient_type": "individual", **destino(to), "type": "text", "text": {"body": body}},
         timeout=20,
     )
     if r.status_code >= 300:
@@ -405,7 +458,7 @@ def send_image(to, url, caption=None):
     r = httpx.post(
         D360_URL,
         headers={"D360-API-KEY": D360_KEY, "Content-Type": "application/json"},
-        json={"messaging_product": "whatsapp", "recipient_type": "individual", "to": to, "type": "image", "image": img},
+        json={"messaging_product": "whatsapp", "recipient_type": "individual", **destino(to), "type": "image", "image": img},
         timeout=20,
     )
     if r.status_code >= 300:
@@ -465,7 +518,7 @@ def send_reply(to, body, opciones):
     r = httpx.post(
         D360_URL,
         headers={"D360-API-KEY": D360_KEY, "Content-Type": "application/json"},
-        json={"messaging_product": "whatsapp", "recipient_type": "individual", "to": to, "type": "interactive",
+        json={"messaging_product": "whatsapp", "recipient_type": "individual", **destino(to), "type": "interactive",
               "interactive": {"type": kind, "body": {"text": _cut(body, 1024)}, "action": action}},
         timeout=20,
     )
@@ -481,7 +534,7 @@ def send_template(to, params, name=None):
         headers={"D360-API-KEY": D360_KEY, "Content-Type": "application/json"},
         json={
             "messaging_product": "whatsapp",
-            "to": to,
+            **destino(to),
             "type": "template",
             "template": {
                 "name": name or TEMPLATE,
@@ -568,11 +621,12 @@ def notify_staff(propiedad, departamento, guest, motivo, ultimo_msg):
         log.warning("Sin encargado para %s", propiedad)
         return
     lugar = f"{propiedad} {departamento}".strip()
-    texto = f"🔔 Huésped necesita atención\n{lugar}\nWhatsApp: +{guest}\nMotivo: {motivo}\nÚltimo mensaje: {ultimo_msg}"
+    contacto = contacto_visible(guest)
+    texto = f"🔔 Huésped necesita atención\n{lugar}\nWhatsApp: {contacto}\nMotivo: {motivo}\nÚltimo mensaje: {ultimo_msg}"
     aprobada = template_status(TEMPLATE) == "APPROVED"
     for to in nums:
         # Fuera de la ventana de 24 h solo llega una plantilla aprobada; si no, se intenta como texto.
-        if aprobada and send_template(to, [_param(lugar), _param(f"+{guest}"), _param(motivo), _param(ultimo_msg)]):
+        if aprobada and send_template(to, [_param(lugar), _param(contacto), _param(motivo), _param(ultimo_msg)]):
             continue
         send_text(to, texto)
 
@@ -1001,6 +1055,13 @@ def aviso_llamada(wa_id, call_id=None):
     log.info("Llamada de %s: se envió aviso para escribir por texto", wa_id)
 
 
+def guardar_sin_remitente(tipo, value):
+    log.error("%s: llegó sin teléfono ni identificador; no se puede contestar", tipo)
+    with closing(db()) as con:
+        con.execute("INSERT INTO crudo (tipo, payload, ts) VALUES (?,?,?)", (tipo, json.dumps(value)[:20000], time.time()))
+        con.commit()
+
+
 @app.post("/webhook/{secret}")
 async def webhook(secret: str, request: Request, tasks: BackgroundTasks):
     if not WEBHOOK_SECRET or secret != WEBHOOK_SECRET:
@@ -1018,8 +1079,9 @@ async def webhook(secret: str, request: Request, tasks: BackgroundTasks):
             if field == "calls":
                 # Solo llega si Meta habilita llamadas por API para este número (con coexistencia hoy no llegan).
                 for call in value.get("calls", []):
-                    if call.get("from") and call.get("event") in (None, "connect", "terminate"):
-                        tasks.add_task(aviso_llamada, call["from"], call.get("id"))
+                    quien = identificar(call.get("from"), call.get("from_user_id"))
+                    if quien and call.get("event") in (None, "connect", "terminate"):
+                        tasks.add_task(aviso_llamada, quien, call.get("id"))
                 continue
             if field not in ("messages", "smb_message_echoes"):
                 with closing(db()) as con:  # se guarda para revisar eventos nuevos
@@ -1027,10 +1089,23 @@ async def webhook(secret: str, request: Request, tasks: BackgroundTasks):
                     con.commit()
             if field == "smb_message_echoes":
                 for m in value.get("message_echoes", []):
-                    tasks.add_task(handle_echo, m.get("to"), message_text(m), m.get("id"))
+                    # Meta no documenta el campo del BSUID en los ecos: se aceptan los nombres que usa en otros eventos.
+                    uid = m.get("to_user_id") or m.get("recipient_user_id") or m.get("recipient")
+                    para = identificar(m.get("to"), uid)
+                    if not para:
+                        guardar_sin_remitente("eco_sin_destinatario", value)
+                        continue
+                    tasks.add_task(handle_echo, para, message_text(m), m.get("id"))
                 continue
             for m in value.get("messages", []):
-                sender = m.get("from")
+                if m.get("type") == "system":  # aviso de WhatsApp (p. ej. cambió de número), no lo escribió el huésped
+                    continue
+                uid = m.get("from_user_id")
+                perfil = next((c.get("profile") or {} for c in value.get("contacts", []) if uid and c.get("user_id") == uid), {})
+                sender = identificar(m.get("from"), uid, perfil.get("username"))
+                if not sender:
+                    guardar_sin_remitente("mensaje_sin_remitente", value)
+                    continue
                 if m.get("type") in ("call", "voice_call", "video_call", "missed_call"):
                     tasks.add_task(aviso_llamada, sender, m.get("id"))
                     continue
@@ -1321,7 +1396,21 @@ def health():
             "direccion_puebla": "configurada" if DIRECCION_PUEBLA else "falta DIRECCION_PUEBLA",
             "direcciones_cdmx_cancun": "configuradas" if DIRECCIONES_CDMX_CANCUN else "falta DIRECCIONES_CDMX_CANCUN",
             "llamadas_avisadas": len(LLAMADAS_AVISADAS),
+            "sin_telefono": sin_telefono(),
             "eventos_recientes": eventos_recientes()}
+
+
+def sin_telefono():
+    """Huéspedes que escriben sin teléfono visible, y horas de mensajes viejos que quedaron sin contestar por eso."""
+    try:
+        with closing(db()) as con:
+            n = con.execute("SELECT COUNT(*) FROM identidades WHERE wa_id IS NULL").fetchone()[0]
+            total = con.execute("SELECT COUNT(*) FROM mensajes WHERE wa_id IS NULL AND rol='huesped'").fetchone()[0]
+            rows = con.execute("SELECT ts FROM mensajes WHERE wa_id IS NULL AND rol='huesped' ORDER BY ts DESC LIMIT 10").fetchall()
+        return {"huespedes_atendidos": n, "mensajes_perdidos_antes": total,
+                "ultimos_perdidos": [time.strftime("%Y-%m-%d %H:%M", time.gmtime(ts - 5 * 3600)) for ts, in rows]}
+    except Exception:  # noqa: BLE001
+        return {}
 
 
 def eventos_recientes():
