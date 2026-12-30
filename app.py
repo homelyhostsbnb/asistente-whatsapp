@@ -275,6 +275,8 @@ UN SOLO AVISO POR NECESIDAD: cada necesidad se avisa al equipo UNA vez. "estado_
   no hay nada nuevo que avisar (tipo_aviso "ninguno", estado_aviso "ya_avisado"). Contesta corto y natural, y NO repitas
   que ya avisaste, que van a revisar ni que se pondrán en contacto.
 - Si pide algo distinto o reporta otro problema, es "nuevo" (aunque sea del mismo tipo, p. ej. antes toallas y ahora papel).
+- Un "sí" o "no" que contesta a tu pregunta tampoco es algo nuevo, salvo que con eso confirme que quiere que vaya alguien.
+- Siempre que tipo_aviso no sea "ninguno", motivo_escalar debe decir en concreto qué necesita el huésped.
 - "sigue_sin_atender" SOLO si dice claramente que nadie ha ido o que el problema continúa después de que lo revisaron.
 
 Responde siempre en el formato JSON indicado.
@@ -944,7 +946,10 @@ de acuerdo muy amable amables igualmente buen buena buenos buenas dia dias tarde
 thanks thank you so much very great perfect good morning evening night""".split())
 
 
-def es_cortesia(texto):
+CONFIRMACIONES = {"si", "no", "ya", "claro", "correcto", "exacto", "asi", "es", "yes", "yeah", "yep", "sure", "nope"}
+
+
+def es_cortesia(texto, extra=frozenset()):
     """True si el mensaje es solo un agradecimiento, un "ok" o un saludo: nunca es motivo para avisar al equipo."""
     t = "".join(c for c in unicodedata.normalize("NFD", (texto or "").lower()) if not unicodedata.combining(c))
     if "?" in t:
@@ -952,7 +957,7 @@ def es_cortesia(texto):
     palabras = re.findall(r"\w+", t)
     if not palabras:
         return any(e in t for e in "👍👌🙏😊🙌❤🤗😁")
-    return all(p in CORTESIAS for p in palabras)
+    return all(p in CORTESIAS or p in extra for p in palabras)
 
 
 def mensajes_nuevos(con, wa_id):
@@ -983,14 +988,19 @@ def debe_avisar(con, wa_id, out, nuevos):
         return False
     hubo = con.execute("SELECT MAX(ts) FROM avisos WHERE wa_id=? AND ts>?",
                        (wa_id, time.time() - AVISOS_VISIBLES_SECONDS)).fetchone()[0]
+    if tema == "emergencia" and not (hubo and estado == "ya_avisado"):
+        return True
+    # La IA a veces marca presencia_fisica pero ella misma dice que no hay nada nuevo: eso no es un aviso,
+    # aunque no haya registro de uno anterior (caso real: "Si" con motivo vacío).
+    if estado in ("ya_avisado", "ninguno"):
+        return False
+    # Un simple "sí"/"no" solo avisa si la IA explica qué se necesita ("¿Quieres que vaya alguien?" "Sí").
+    if not (out.get("motivo_escalar") or "").strip() and all(es_cortesia(t, CONFIRMACIONES) for t in nuevos):
+        return False
     if not hubo:
         return True
-    if estado == "ya_avisado":
-        return False
     ultimo = con.execute("SELECT MAX(ts) FROM avisos WHERE wa_id=? AND tema=?", (wa_id, tema)).fetchone()[0]
     hace = time.time() - (ultimo or 0)
-    if tema == "emergencia":
-        return True
     if estado == "sigue_sin_atender":
         return hace >= AVISO_INSISTIR_SECONDS
     return not (tema in TEMAS_UNICOS and hace < AVISO_REPETIDO_SECONDS)
@@ -1087,6 +1097,8 @@ def _responder(con, wa_id, texto):
     # Presencia física: solo con propiedad, número de espacio, nombre de la reservación y hospedado ahora.
     completo = prop != "Desconocida" and bool(depto) and bool(d["nombre"]) and d["hospedado"]
     tema = out.get("tema_aviso") or "otro"
+    # Nunca mandar un aviso sin decir qué pasa: si la IA no puso motivo, va lo que escribió el huésped.
+    motivo_ia = (out.get("motivo_escalar") or "").strip()
     pendiente = PENDIENTES.get(wa_id)  # necesidad que aún no se avisa porque faltaban datos
     if out["escalar"] and not pendiente and not debe_avisar(con, wa_id, out, nuevos):
         log.info("%s: no se repite el aviso al equipo (%s, %s)", wa_id, tema, out.get("estado_aviso"))
@@ -1094,13 +1106,14 @@ def _responder(con, wa_id, texto):
     if out.get("tipo_aviso") == "posible_reservacion":
         PENDIENTES.pop(wa_id, None)
         if prop != "Desconocida":
-            avisar(con, prop, depto, wa_id, "posible_reservacion", out["motivo_escalar"] or "Posible reservación", texto)
+            avisar(con, prop, depto, wa_id, "posible_reservacion", motivo_ia or "Posible reservación", texto)
     elif out.get("tipo_aviso") == "presencia_fisica" and not completo:
-        PENDIENTES[wa_id] = (out["motivo_escalar"] or "Requiere atención", texto, tema)
+        PENDIENTES[wa_id] = (motivo_ia or (pendiente[0] if pendiente else texto), texto, tema)
         log.info("Aviso pendiente para %s: faltan datos (espacio/nombre/hospedado)", wa_id)
     elif out.get("tipo_aviso") == "presencia_fisica":
         PENDIENTES.pop(wa_id, None)
-        avisar(con, prop, depto, wa_id, tema, f"{out['motivo_escalar'] or 'Requiere atención'} (reservación: {d['nombre']})", texto)
+        motivo = motivo_ia or (pendiente[0] if pendiente else texto)
+        avisar(con, prop, depto, wa_id, tema, f"{motivo} (reservación: {d['nombre']})", texto)
     elif completo and pendiente:
         motivo, ultimo, tema = PENDIENTES.pop(wa_id)
         avisar(con, prop, depto, wa_id, tema, f"{motivo} (reservación: {d['nombre']})", f"{ultimo} / {texto}")
