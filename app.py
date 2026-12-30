@@ -24,6 +24,7 @@ import os
 import sqlite3
 import threading
 import time
+import unicodedata
 from contextlib import closing
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -268,12 +269,22 @@ lo que sepas de toda la conversación.
 Además, si hay que avisar (presencia_fisica) y no sabes en qué propiedad está (propiedad "Desconocida"), primero pregúntale en qué ciudad o en qué dirección/edificio
 se hospeda (botones ["Puebla", "CDMX", "Cancún"]) y aún no digas que avisaste; deja escalar=true con el motivo: el aviso sale
 al equipo correcto en cuanto sepas la propiedad.
+UN SOLO AVISO POR NECESIDAD: cada necesidad se avisa al equipo UNA vez. "estado_aviso" se decide con lo que el huésped pide en su
+ÚLTIMO mensaje, no con lo que ya pidió antes. Cuando ya hubo avisos, el sistema te los lista en una nota.
+- Si solo agradece, confirma o se despide ("gracias", "ok", "aquí los espero"), agrega detalles de lo mismo o pregunta cuánto tardan:
+  no hay nada nuevo que avisar (tipo_aviso "ninguno", estado_aviso "ya_avisado"). Contesta corto y natural, y NO repitas
+  que ya avisaste, que van a revisar ni que se pondrán en contacto.
+- Si pide algo distinto o reporta otro problema, es "nuevo" (aunque sea del mismo tipo, p. ej. antes toallas y ahora papel).
+- "sigue_sin_atender" SOLO si dice claramente que nadie ha ido o que el problema continúa después de que lo revisaron.
 
 Responde siempre en el formato JSON indicado.
 
 # BASE DE CONOCIMIENTO
 {KNOWLEDGE}
 """
+
+TEMAS_AVISO = ["agua", "fuga", "acceso", "tv", "internet", "luz", "limpieza", "insumos", "equipamiento", "emergencia",
+               "posible_reservacion", "otro"]
 
 OUTPUT_SCHEMA = {
     "type": "object",
@@ -302,9 +313,19 @@ OUTPUT_SCHEMA = {
             "enum": ["ninguno", "presencia_fisica", "posible_reservacion"],
             "description": "presencia_fisica = alguien del equipo debe ir en persona (toalla, fuga, llave, algo descompuesto, emergencia). posible_reservacion = prospecto CDMX/Cancún con destino, fechas y personas. Todo lo demás: ninguno.",
         },
+        "tema_aviso": {
+            "type": "string",
+            "enum": ["ninguno", *TEMAS_AVISO],
+            "description": "De qué trata el aviso. agua = no sale, sale fría, muy caliente o con poca presión; fuga = fuga o inundación; acceso = llave, cerradura o puerta; insumos = toallas, papel, cobijas, café; equipamiento = falta o falla un utensilio o aparato.",
+        },
+        "estado_aviso": {
+            "type": "string",
+            "enum": ["ninguno", "nuevo", "ya_avisado", "sigue_sin_atender"],
+            "description": "nuevo = necesidad que no se ha avisado; ya_avisado = el último mensaje no pide nada nuevo; sigue_sin_atender = reclama que nadie ha ido o que sigue fallando.",
+        },
         "motivo_escalar": {"type": "string", "description": "Resumen corto para el encargado; vacío si no se escala"},
     },
-    "required": ["respuesta", "propiedad", "departamento", "opciones", "espacios", "escalar", "nombre_reservacion", "hospedado_ahora", "tipo_aviso", "motivo_escalar"],
+    "required": ["respuesta", "propiedad", "departamento", "opciones", "espacios", "escalar", "nombre_reservacion", "hospedado_ahora", "tipo_aviso", "tema_aviso", "estado_aviso", "motivo_escalar"],
     "additionalProperties": False,
 }
 
@@ -349,6 +370,7 @@ def db():
     con.execute("CREATE TABLE IF NOT EXISTS retro (id INTEGER PRIMARY KEY, wa_id TEXT, texto TEXT, ts REAL)")
     con.execute("CREATE TABLE IF NOT EXISTS crudo (id INTEGER PRIMARY KEY, tipo TEXT, payload TEXT, ts REAL)")
     con.execute("CREATE TABLE IF NOT EXISTS estado (clave TEXT PRIMARY KEY, valor TEXT)")
+    con.execute("CREATE TABLE IF NOT EXISTS avisos (id INTEGER PRIMARY KEY, wa_id TEXT, tema TEXT, motivo TEXT, ts REAL)")
     # user_id = identificador de WhatsApp (BSUID) de quien usa nombre de usuario; wa_id = su teléfono, si se conoce
     con.execute("CREATE TABLE IF NOT EXISTS identidades (user_id TEXT PRIMARY KEY, wa_id TEXT, username TEXT, ts REAL)")
     con.execute("CREATE TABLE IF NOT EXISTS airbnb_correos (uid INTEGER, asunto TEXT, urgente INTEGER, resumen TEXT, ts REAL)")
@@ -418,6 +440,7 @@ def identificar(telefono, user_id, username=None):
         )
         if telefono and row and not conocido:
             con.execute("UPDATE mensajes SET wa_id=? WHERE wa_id=?", (telefono, user_id))
+            con.execute("UPDATE avisos SET wa_id=? WHERE wa_id=?", (telefono, user_id))
             con.execute("UPDATE OR IGNORE contactos SET wa_id=? WHERE wa_id=?", (telefono, user_id))
             con.execute("DELETE FROM contactos WHERE wa_id=?", (user_id,))
             for d in (PENDIENTES, DATOS):
@@ -616,19 +639,23 @@ def staff_for(propiedad):
 
 
 def notify_staff(propiedad, departamento, guest, motivo, ultimo_msg):
+    """Avisa a los encargados de la propiedad. True si WhatsApp aceptó al menos un aviso."""
     nums = staff_for(propiedad)
     if not nums:
         log.warning("Sin encargado para %s", propiedad)
-        return
+        return False
     lugar = f"{propiedad} {departamento}".strip()
     contacto = contacto_visible(guest)
     texto = f"🔔 Huésped necesita atención\n{lugar}\nWhatsApp: {contacto}\nMotivo: {motivo}\nÚltimo mensaje: {ultimo_msg}"
     aprobada = template_status(TEMPLATE) == "APPROVED"
+    enviado = False
     for to in nums:
         # Fuera de la ventana de 24 h solo llega una plantilla aprobada; si no, se intenta como texto.
         if aprobada and send_template(to, [_param(lugar), _param(contacto), _param(motivo), _param(ultimo_msg)]):
+            enviado = True
             continue
-        send_text(to, texto)
+        enviado = send_text(to, texto) or enviado
+    return enviado
 
 
 # ---------- Claude ----------
@@ -859,6 +886,8 @@ def _handle_guest_message(con, wa_id, texto, msg_id, ts):
         # Para pruebas: olvida la conversación, la propiedad y el departamento de este número.
         con.execute("DELETE FROM mensajes WHERE wa_id=?", (wa_id,))
         con.execute("DELETE FROM contactos WHERE wa_id=?", (wa_id,))
+        con.execute("DELETE FROM avisos WHERE wa_id=?", (wa_id,))
+        con.execute("DELETE FROM estado WHERE clave=?", (f"visto:{wa_id}",))
         con.commit()
         PENDIENTES.pop(wa_id, None)
         DATOS.pop(wa_id, None)
@@ -905,6 +934,74 @@ def dia_reserva_existente(con, wa_id):
     return m.group(1).lstrip("0") if m else None
 
 
+# ---------- un solo aviso al equipo por cada necesidad ----------
+AVISO_REPETIDO_SECONDS = 6 * 3600   # misma falla (agua, TV...) dentro de este plazo = el mismo problema
+AVISO_INSISTIR_SECONDS = 30 * 60    # si dice que nadie ha ido, se recuerda al equipo como máximo cada 30 min
+AVISOS_VISIBLES_SECONDS = 3 * 86400  # avisos recientes que se le muestran a la IA
+TEMAS_UNICOS = {"agua", "acceso", "tv", "internet", "luz"}  # en estos, dos avisos seguidos son la misma falla
+CORTESIAS = set("""gracias muchas mil muchisimas ok okay okey oki vale va sale perfecto excelente genial super listo entendido enterado
+de acuerdo muy amable amables igualmente buen buena buenos buenas dia dias tarde tardes noche noches hola saludos
+thanks thank you so much very great perfect good morning evening night""".split())
+
+
+def es_cortesia(texto):
+    """True si el mensaje es solo un agradecimiento, un "ok" o un saludo: nunca es motivo para avisar al equipo."""
+    t = "".join(c for c in unicodedata.normalize("NFD", (texto or "").lower()) if not unicodedata.combining(c))
+    if "?" in t:
+        return False
+    palabras = re.findall(r"\w+", t)
+    if not palabras:
+        return any(e in t for e in "👍👌🙏😊🙌❤🤗😁")
+    return all(p in CORTESIAS for p in palabras)
+
+
+def mensajes_nuevos(con, wa_id):
+    """(textos del huésped que el bot aún no contestaba, id del último)."""
+    row = con.execute("SELECT valor FROM estado WHERE clave=?", (f"visto:{wa_id}",)).fetchone()
+    if row:
+        desde = int(row[0])
+    else:
+        desde = con.execute("SELECT COALESCE(MAX(id), 0) FROM mensajes WHERE wa_id=? AND rol='bot'", (wa_id,)).fetchone()[0]
+    rows = con.execute("SELECT id, texto FROM mensajes WHERE wa_id=? AND rol='huesped' AND id>? ORDER BY id", (wa_id, desde)).fetchall()
+    return [t or "" for _, t in rows], (rows[-1][0] if rows else desde)
+
+
+def nota_avisos(con, wa_id):
+    rows = con.execute("SELECT tema, motivo, ts FROM avisos WHERE wa_id=? AND ts>? ORDER BY ts DESC LIMIT 8",
+                       (wa_id, time.time() - AVISOS_VISIBLES_SECONDS)).fetchall()
+    if not rows:
+        return ""
+    lista = "\n".join(f"- hace {int((time.time() - ts) // 60)} min, {tema}: {motivo}" for tema, motivo, ts in reversed(rows))
+    return ("\n[Nota del sistema: al equipo YA se le avisó de esto:\n" + lista +
+            "\nNo lo avises otra vez ni le repitas al huésped que ya avisaste, salvo que pida algo distinto o diga que nadie ha ido.]")
+
+
+def debe_avisar(con, wa_id, out, nuevos):
+    """Decide si lo que marcó la IA merece un aviso o es repetición de uno ya enviado."""
+    estado, tema = out.get("estado_aviso"), out.get("tema_aviso")
+    if all(es_cortesia(t) for t in nuevos):
+        return False
+    hubo = con.execute("SELECT MAX(ts) FROM avisos WHERE wa_id=? AND ts>?",
+                       (wa_id, time.time() - AVISOS_VISIBLES_SECONDS)).fetchone()[0]
+    if not hubo:
+        return True
+    if estado == "ya_avisado":
+        return False
+    ultimo = con.execute("SELECT MAX(ts) FROM avisos WHERE wa_id=? AND tema=?", (wa_id, tema)).fetchone()[0]
+    hace = time.time() - (ultimo or 0)
+    if tema == "emergencia":
+        return True
+    if estado == "sigue_sin_atender":
+        return hace >= AVISO_INSISTIR_SECONDS
+    return not (tema in TEMAS_UNICOS and hace < AVISO_REPETIDO_SECONDS)
+
+
+def avisar(con, prop, depto, wa_id, tema, motivo, ultimo):
+    if notify_staff(prop, depto, wa_id, motivo, ultimo):
+        con.execute("INSERT INTO avisos (wa_id, tema, motivo, ts) VALUES (?,?,?,?)", (wa_id, tema, motivo, time.time()))
+        con.commit()
+
+
 def _responder(con, wa_id, texto):
     row = con.execute("SELECT propiedad, departamento, humano_ts FROM contactos WHERE wa_id=?", (wa_id,)).fetchone()
     humano_ts = row[2] if row else None
@@ -913,14 +1010,23 @@ def _responder(con, wa_id, texto):
     if HUMAN_PAUSE_SECONDS and humano_ts and time.time() - humano_ts < HUMAN_PAUSE_SECONDS:
         log.info("Conversación %s atendida por una persona; el bot no responde", wa_id)
         return
+    nuevos, visto = mensajes_nuevos(con, wa_id)
+    nuevos = nuevos or [texto]
+    texto = " / ".join(nuevos)  # el aviso muestra todo lo que acaba de escribir, no solo el último renglón
+    nota = nota_avisos(con, wa_id)
+    msgs = history(con, wa_id)
+    if nota and msgs:
+        msgs[-1]["content"] += nota
     try:
-        out = ask_claude(history(con, wa_id), wa_id)
+        out = ask_claude(msgs, wa_id)
     except Exception:
         log.exception("Error con Claude")
         out = None
     if not out:
         log.error("El asistente no pudo responder a %s (sin aviso al equipo: faltan datos del huésped)", wa_id)
         return
+    con.execute("INSERT OR REPLACE INTO estado (clave, valor) VALUES (?,?)", (f"visto:{wa_id}", str(visto)))
+    con.commit()
     opciones = [o.strip() for o in out.get("opciones") or [] if o and o.strip()]
     cotizados = COTIZADOS.pop(wa_id, {})
     tarjetas = [cotizados[u] for u in (str(x).upper() for x in out.get("espacios") or []) if u in cotizados][:6]
@@ -980,19 +1086,24 @@ def _responder(con, wa_id, texto):
         d["hospedado"] = True
     # Presencia física: solo con propiedad, número de espacio, nombre de la reservación y hospedado ahora.
     completo = prop != "Desconocida" and bool(depto) and bool(d["nombre"]) and d["hospedado"]
+    tema = out.get("tema_aviso") or "otro"
+    pendiente = PENDIENTES.get(wa_id)  # necesidad que aún no se avisa porque faltaban datos
+    if out["escalar"] and not pendiente and not debe_avisar(con, wa_id, out, nuevos):
+        log.info("%s: no se repite el aviso al equipo (%s, %s)", wa_id, tema, out.get("estado_aviso"))
+        return
     if out.get("tipo_aviso") == "posible_reservacion":
         PENDIENTES.pop(wa_id, None)
         if prop != "Desconocida":
-            notify_staff(prop, depto, wa_id, out["motivo_escalar"] or "Posible reservación", texto)
+            avisar(con, prop, depto, wa_id, "posible_reservacion", out["motivo_escalar"] or "Posible reservación", texto)
     elif out.get("tipo_aviso") == "presencia_fisica" and not completo:
-        PENDIENTES[wa_id] = (out["motivo_escalar"] or "Requiere atención", texto)
+        PENDIENTES[wa_id] = (out["motivo_escalar"] or "Requiere atención", texto, tema)
         log.info("Aviso pendiente para %s: faltan datos (espacio/nombre/hospedado)", wa_id)
     elif out.get("tipo_aviso") == "presencia_fisica":
         PENDIENTES.pop(wa_id, None)
-        notify_staff(prop, depto, wa_id, f"{out['motivo_escalar'] or 'Requiere atención'} (reservación: {d['nombre']})", texto)
-    elif completo and wa_id in PENDIENTES:
-        motivo, ultimo = PENDIENTES.pop(wa_id)
-        notify_staff(prop, depto, wa_id, f"{motivo} (reservación: {d['nombre']})", f"{ultimo} / {texto}")
+        avisar(con, prop, depto, wa_id, tema, f"{out['motivo_escalar'] or 'Requiere atención'} (reservación: {d['nombre']})", texto)
+    elif completo and pendiente:
+        motivo, ultimo, tema = PENDIENTES.pop(wa_id)
+        avisar(con, prop, depto, wa_id, tema, f"{motivo} (reservación: {d['nombre']})", f"{ultimo} / {texto}")
 
 
 def handle_echo(to_wa_id, texto, msg_id):
