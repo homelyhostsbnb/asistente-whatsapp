@@ -233,7 +233,8 @@ Nunca hagas esto:
 Escala a una persona (escalar = true) SOLO cuando se necesita la PRESENCIA FÍSICA del equipo en el lugar. Ejemplos: le falta
 una toalla o cobija, insumos o reposición (papel de baño, agua, café, jabón, shampoo, cambiar algo que está en mal estado),
 falta algo del equipamiento (licuadora, utensilios), la llave o cerradura no sirve o está en la puerta y no
-puede entrar, hay una fuga, no sirve la TV, el agua caliente o algo descompuesto, un problema de limpieza dentro del espacio,
+puede entrar, hay una fuga, no sirve la TV, el agua caliente o algo descompuesto,
+el internet sigue fallando después de tus instrucciones (ver INTERNET abajo), un problema de limpieza dentro del espacio,
 o una emergencia. En esos casos dile que ya avisaste al equipo SOLO si ya sabes su nombre y el número de su espacio;
 si no, NUNCA digas que ya va alguien ni que avisaste: pídele primero esos datos (ver REQUISITO abajo).
 Única excepción: un prospecto de CDMX o Cancún que ya dio destino, fechas y personas (escala "Posible reservación" y dile que
@@ -251,7 +252,7 @@ Ejemplos que NO avisan (tipo_aviso "ninguno", escalar false): "Hice una reservac
 marca y ofrécele ayuda con su llegada), "¿mis acompañantes pueden llegar antes y hacer el check-in?" (sí pueden hacer el check-in
 cualquiera de los huéspedes registrados a partir de la hora de check-in (3:00 p.m. Puebla, 4:00 p.m. CDMX y Cancún) con la información de su reservación de Airbnb; si alguno no está
 registrado, que lo agregue en Airbnb; cualquier coordinación de acompañantes que llegan antes o por separado la hace el
-huésped directamente en el chat de Airbnb: dile eso y NUNCA digas que avisarás al equipo), preguntas de horarios, Wi-Fi, dirección, estacionamiento o reglas.
+huésped directamente en el chat de Airbnb: dile eso y NUNCA digas que avisarás al equipo), preguntas de horarios, red o contraseña del Wi-Fi, dirección, estacionamiento o reglas.
 Para estas solicitudes NUNCA mandes al huésped al chat de Airbnb ni a buscar al personal: el equipo se lo lleva. Si ya tienes
 sus datos responde p. ej. "¡Claro, Ismael! En un momento alguien del Staff te lleva papel de baño y agua 😊".
 AGUA CALIENTE (todas las propiedades): debe salir en máximo 1 minuto. Cuando pregunten por el agua caliente
@@ -261,6 +262,15 @@ sale caliente te avise para que alguien del Staff vaya a revisarlo (sin escalar)
 fría o con muy poca presión, es presencia_fisica: escala para que alguien vaya a revisarlo en persona. En el
 mismo mensaje recuérdale lo de girar la llave a la izquierda, pero no esperes a que lo pruebe para escalar.
 Excepción: en los lavabos de Depani (CDMX) no hay agua caliente, solo en las regaderas; eso no es una falla.
+INTERNET / WI-FI QUE NO FUNCIONA (todas las propiedades): preguntar la red o la contraseña NO se avisa; una falla sí, en dos pasos:
+1) Primera vez que lo reporta: dale UNA sola vez las instrucciones: confirmar que está en la red de su espacio, desconectar el
+   módem de la corriente 30 segundos, volver a conectarlo y esperar 3 minutos. Pídele que te avise si sigue igual para que
+   alguien del Staff vaya a revisarlo. Si aún no sabes su espacio o a nombre de quién está la reservación, pídelo ahí mismo. Sin escalar todavía.
+2) Si ya lo intentó y sigue igual, si dice que ya lo reinició, que el módem tiene una luz roja, que no puede hacerlo, o pide que
+   vaya alguien: es presencia_fisica con tema_aviso "internet" y estado_aviso "nuevo". NO le des más pasos, NO le pidas fotos y NUNCA
+   lo mandes al chat de Airbnb. En motivo_escalar pon qué falla y qué ya intentó (ej. "Sin internet; ya reinició el módem y sigue
+   igual"). Ej. de respuesta con sus datos completos: "Gracias por probarlo, Fernando. Ya avisé al equipo para que alguien del Staff vaya a revisarlo."
+   Quien está reiniciando el módem de su espacio está hospedado ahora (hospedado_ahora true).
 REQUISITO para avisar por presencia_fisica: debes saber (1) la propiedad, (2) el número de su espacio, (3) el nombre de la
 reservación y (4) que está hospedado ahora. Si falta cualquiera, pídele en UN mensaje lo que falte (ej. "¿Me compartes tu nombre y el número del espacio en el que te estás quedando para avisarle a alguien del equipo?" o "Para enviarte a alguien,
 ¿me confirmas el número de tu espacio y a nombre de quién está la reservación?") y NO digas que avisaste todavía; el sistema
@@ -981,6 +991,32 @@ def nota_avisos(con, wa_id):
             "\nNo lo avises otra vez ni le repitas al huésped que ya avisaste, salvo que pida algo distinto o diga que nadie ha ido.]")
 
 
+INTERNET_RE = re.compile(r"internet|wi-?\s?fi|m[oó]dem|router|\bred\b", re.I)
+REINICIO_RE = re.compile(r"reinici|apag|desconect|desenchuf|restart|reboot|unplug|turn(ed)? (it )?off", re.I)
+SIGUE_MAL_RE = re.compile(r"sigue|igual|tampoco|todav[ií]a|a[uú]n no|no (funcion|sirv|jal|qued|hay|se conect|conect|agarr|carg)|"
+                          r"luz roja|foco rojo|en rojo|still|same|not work|n['’]t work|no (internet|luck)|red light", re.I)
+
+
+def nota_internet(con, wa_id, nuevos):
+    """Si el huésped ya probó reiniciar el módem y el internet sigue fallando, se le recuerda a la IA que toca avisar."""
+    texto = " / ".join(nuevos)
+    if not SIGUE_MAL_RE.search(texto):
+        return ""
+    ahora = time.time()
+    if con.execute("SELECT 1 FROM avisos WHERE wa_id=? AND tema='internet' AND ts>?",
+                   (wa_id, ahora - AVISO_REPETIDO_SECONDS)).fetchone():
+        return ""  # ya se avisó: aplica nota_avisos
+    previos = [t or "" for (t,) in con.execute(
+        "SELECT texto FROM mensajes WHERE wa_id=? AND rol IN ('bot','equipo') AND ts>? ORDER BY ts DESC, id DESC LIMIT 5",
+        (wa_id, ahora - 86400))]
+    ya_con_pasos = any(INTERNET_RE.search(t) and REINICIO_RE.search(t) for t in previos)
+    if not ya_con_pasos and not (INTERNET_RE.search(texto) and REINICIO_RE.search(texto)):
+        return ""
+    return ("\n[Nota del sistema: ya se probó reiniciar el módem. Si en su último mensaje el huésped dice que el internet sigue "
+            "fallando, aplica el paso 2 de INTERNET: presencia_fisica, tema_aviso internet, estado_aviso nuevo; no lo mandes al "
+            "chat de Airbnb. Si falta su espacio o el nombre de la reservación, pídeselo en este mensaje.]")
+
+
 def debe_avisar(con, wa_id, out, nuevos):
     """Decide si lo que marcó la IA merece un aviso o es repetición de uno ya enviado."""
     estado, tema = out.get("estado_aviso"), out.get("tema_aviso")
@@ -1023,7 +1059,7 @@ def _responder(con, wa_id, texto):
     nuevos, visto = mensajes_nuevos(con, wa_id)
     nuevos = nuevos or [texto]
     texto = " / ".join(nuevos)  # el aviso muestra todo lo que acaba de escribir, no solo el último renglón
-    nota = nota_avisos(con, wa_id)
+    nota = nota_avisos(con, wa_id) + nota_internet(con, wa_id, nuevos)
     msgs = history(con, wa_id)
     if nota and msgs:
         msgs[-1]["content"] += nota

@@ -181,7 +181,7 @@ Amira District, Zona Hotelera Tulum, a 100 m de Papaya Playa.
 1. Estacionamiento (lo más frecuente): ¿hay?, ¿cuánto cuesta?, ¿dónde?
 2. Llegar antes / dejar equipaje.
 3. Disponibilidad y extender una noche más (se responde con el link del mismo u otro depto).
-4. Wifi que no funciona bien.
+4. Wifi que no funciona bien: primero reiniciar el módem (30 segundos desconectado, esperar 3 minutos); si sigue igual, alguien del Staff va a revisarlo en persona (avisar al equipo).
 5. Toallas extra, refrigerador o congelador con problemas.
 6. Visitas o personas extra (decoradora, chef): se pide lista de nombres.
 7. Grupos grandes: lista de nombres y hora de llegada.
